@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerstquest</title>
+<style>
+  :root{--groen:#0f3d2e;--donker:#0a2a20;--rood:#c0392b;--goud:#e6c36a;--licht:#f7f3e8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--donker);color:var(--licht);min-height:100vh}
+  #app{max-width:900px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:1.8rem;margin:8px 0 4px;color:var(--goud);text-align:center}
+  h2{font-size:1.3rem;margin:0 0 10px;color:var(--goud)}
+  p{line-height:1.5;margin:8px 0}
+  .sub{text-align:center;opacity:.8;margin-bottom:20px}
+  .kaart{background:var(--groen);border:1px solid rgba(230,195,106,.35);border-radius:14px;padding:16px;margin:14px 0}
+  .rooster{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+  button{font:inherit;font-weight:600;background:var(--goud);color:#2b2100;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;width:100%;margin-top:8px}
+  button.stil{background:transparent;color:var(--licht);border:1px solid rgba(247,243,232,.4);font-weight:400}
+  button.gekozen{background:var(--rood);color:#fff}
+  input{font:inherit;width:100%;padding:12px;border-radius:10px;border:2px solid var(--goud);background:#fff;color:#222;text-transform:uppercase;text-align:center;letter-spacing:2px}
+  .fout{color:#ffb3a7;min-height:1.4em;text-align:center;margin:6px 0 0}
+  .groot{font-size:4rem;font-weight:800;color:var(--goud);text-align:center;line-height:1.1}
+  .code{font-size:1.8rem;font-weight:800;letter-spacing:4px;color:var(--goud);text-align:center;background:var(--donker);border-radius:10px;padding:12px;margin-top:10px}
+  .icoon{font-size:2.2rem;text-align:center}
+  .tegel{text-align:center}
+  .rol{display:inline-block;background:var(--rood);border-radius:999px;padding:3px 12px;font-size:.85rem;margin-bottom:8px}
+  .fotoimg{display:block;width:100%;border-radius:12px;margin-top:10px}
+  .kaart.binnen{background:var(--donker)}
+  .tekens{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .teken{background:var(--licht);border-radius:10px;padding:6px;text-align:center;color:#222;font-weight:800;font-size:1.3rem}
+  .teken svg{display:block;width:74px;height:74px}
+  .teken.klein svg{width:60px;height:60px}
+  .terug{margin-top:20px}
+  .voet{margin-top:30px;text-align:center;font-size:.85rem;opacity:.7}
+  .voet a{color:var(--licht)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ====================================================================
+   INSTELLINGEN: alles wat je wil aanpassen staat hier.
+   Slotcode = cijfers in de volgorde Voelen, Zien, Horen, Proeven.
+   Met de waarden hieronder: 5 7 2 9
+   ==================================================================== */
+const CONFIG = {
+  titel: 'Kerstquest',
+  spelers: ['Elias', 'Camie', 'Mathis'],
+  finalewoord: 'KERSTSTER',
+
+  rondes: [
+    { id: 'zien',    naam: 'Zien',    icoon: '👁️', startwoord: 'RENDIER',   cijfer: 7,
+      hint: 'De kiezer mag vragen stellen over de foto. De kijker mag alles beschrijven wat hij ziet.' },
+    { id: 'horen',   naam: 'Horen',   icoon: '👂', startwoord: 'SNEEUWBAL', cijfer: 2,
+      hint: 'Beschrijf waar de lijn begint en welke hoeken ze maakt.' },
+    { id: 'voelen',  naam: 'Voelen',  icoon: '✋', startwoord: 'KERSTBAL',  cijfer: 5,
+      hint: 'Vorm, gewicht, materiaal, temperatuur...' },
+    { id: 'proeven', naam: 'Proeven', icoon: '👅', startwoord: 'GLITTER',   cijfer: 9,
+      hint: 'Zoet, zuur of bitter?' }
+  ],
+
+  /* ZIEN: 3 foto's. De kijker ziet de foto, de kiezer krijgt de vraag en de opties,
+     de kraker tikt de code van de kiezer in en krijgt een stukje van het woord voor de laptop.
+     "juist" = plaats van het juiste antwoord (0, 1 of 2). De drie stukjes samen = rondecode. */
+  zien: {
+    rondecode: 'FLAMINGO',
+    vragen: [
+      { bestand: 'fotos/1.jpg', kijker: 'Mathis', kiezer: 'Camie', kraker: 'Elias',
+        vraag: 'Welke attractie was dit?',
+        opties: [["Rock 'n' Roller Coaster", '82'], ['Space Mountain', '47'], ['Rise of the Resistance', '15']],
+        juist: 1, deel: 'FLA' },
+      { bestand: 'fotos/2.jpg', kijker: 'Elias', kiezer: 'Mathis', kraker: 'Camie',
+        vraag: 'Op welke beroemde straat lopen we hier?',
+        opties: [['Hollywood Boulevard', '29'], ['Duval Street', '91'], ['Ocean Drive', '63']],
+        juist: 2, deel: 'MIN' },
+      { bestand: 'fotos/3.jpg', kijker: 'Camie', kiezer: 'Elias', kraker: 'Mathis',
+        vraag: 'Welke Belg heeft meegevlogen met deze shuttle?',
+        opties: [['Dirk Frimout', '58'], ['Frank De Winne', '34'], ['Raphaël Liégeois', '76']],
+        juist: 0, deel: 'GO' }
+    ]
+  },
+
+  /* HOREN: de beschrijver ziet 5 tekens, de legendehouder weet welk cijfer bij elk teken hoort,
+     de typer tikt de 5 cijfers in en krijgt de rondecode voor de laptop. */
+  horen: {
+    beschrijver: 'Mathis', legende: 'Elias', typer: 'Camie',
+    reeks: [3, 7, 0, 8, 5],
+    cijfers: [3, 8, 1, 6, 0, 9, 4, 7, 2, 5, 8, 1],
+    rondecode: 'KOMEET'
+  },
+
+  /* VOELEN: de voeler beschrijft 3 voorwerpen, de kiezer kiest telkens uit 3 mogelijkheden.
+     "juist" = plaats van het juiste antwoord (0, 1 of 2). */
+  voelen: {
+    voeler: 'Camie', kiezer: 'Mathis', kraker: 'Elias',
+    voorwerpen: [
+      { opties: [['Dennenappel', '41'], ['Walnoot', '73'], ['Kastanje', '58']], juist: 0 },
+      { opties: [['Kurk', '26'], ['Dobbelsteen', '90'], ['Gom', '14']], juist: 1 },
+      { opties: [['Wasknijper', '35'], ['Paperclip', '62'], ['Sleutel', '87']], juist: 2 }
+    ],
+    rondecode: 'DONDER'
+  },
+
+  /* PROEVEN: elk kind proeft blind één beker en kiest wat het is. Antwoord op de laptop: 381 */
+  proeven: {
+    bekers: [
+      { beker: 'A', speler: 'Elias',  juist: 'Sinaasappel',
+        opties: [['Sinaasappel', 3], ['Pompelmoes', 6], ['Limoen', 1], ['Appel', 8]] },
+      { beker: 'B', speler: 'Camie',  juist: 'Pompelmoes',
+        opties: [['Sinaasappel', 5], ['Pompelmoes', 8], ['Limoen', 2], ['Appel', 4]] },
+      { beker: 'C', speler: 'Mathis', juist: 'Limoen',
+        opties: [['Sinaasappel', 9], ['Pompelmoes', 7], ['Limoen', 1], ['Appel', 0]] }
+    ]
+  },
+
+  finale: {
+    Elias:  'Het cijfer van PROEVEN staat helemaal achteraan.',
+    Camie:  'Het cijfer van ZIEN staat vlak voor het cijfer van HOREN.',
+    Mathis: 'Het cijfer van VOELEN staat niet naast het cijfer van PROEVEN.'
+  }
+};
+
+/* Tekens voor de ronde Horen: lijnen op een rooster van 3 x 3 punten (0 = linksboven, 8 = rechtsonder) */
+const TEKENS = [
+  [[0,2,8,6]], [[0,6,8,2]], [[0,8,6,2]], [[2,0,4,6,8]], [[0,4,2,8]], [[6,0,4,8]],
+  [[1,3,7,5,1]], [[0,2,4,6,8]], [[2,0,6,8,4]], [[1,7],[3,5]], [[0,6],[3,4,2],[4,8]], [[3,1,5,7]]
+];
+
+/* ============================ SPELLOGICA ============================ */
+const LS = 'kerstquest_v1';
+let S = { rol: null, open: [], opgelost: [], finale: false, delen: [] };
+try { Object.assign(S, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
+let scherm = 'home', zienKeuze = [], zienFout = -1, keuzes = [], smaak = null, hintOpen = {}, resetKlaar = false, melding = '';
+const app = document.getElementById('app');
+const bewaar = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
+const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const ronde = id => CONFIG.rondes.find(r => r.id === id);
+const waarde = id => { const e = document.getElementById(id); return e ? norm(e.value) : ''; };
+
+const P = new URLSearchParams(location.search);
+if (P.get('wie')) {
+  const w = ['Laptop', ...CONFIG.spelers].find(n => norm(n) === norm(P.get('wie')));
+  if (w) S.rol = w;
+}
+if (P.get('start')) {
+  const r = CONFIG.rondes.find(r => norm(r.startwoord) === norm(P.get('start')));
+  if (r) { if (!S.open.includes(r.id)) S.open.push(r.id); if (S.rol && S.rol !== 'Laptop') scherm = r.id; }
+}
+bewaar();
+
+function antwoordLaptop(id) {
+  if (id === 'zien') return norm(CONFIG.zien.rondecode);
+  if (id === 'horen') return norm(CONFIG.horen.rondecode);
+  if (id === 'voelen') return norm(CONFIG.voelen.rondecode);
+  return CONFIG.proeven.bekers.map(b => b.opties.find(o => o[0] === b.juist)[1]).join('');
+}
+const horenAntwoord = () => CONFIG.horen.reeks.map(i => CONFIG.horen.cijfers[i]).join('');
+const voelenSleutel = () => CONFIG.voelen.voorwerpen.map(v => v.opties[v.juist][1]).join('');
+
+function tekenSvg(i) {
+  const pt = n => (10 + (n % 3) * 20) + ',' + (10 + Math.floor(n / 3) * 20);
+  const lijnen = TEKENS[i].map(l => '<polyline points="' + l.map(pt).join(' ') +
+    '" fill="none" stroke="#0f3d2e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>').join('');
+  let punten = '';
+  for (let n = 0; n < 9; n++) punten += '<circle cx="' + pt(n).split(',')[0] + '" cy="' + pt(n).split(',')[1] + '" r="1.6" fill="#b9b3a2"/>';
+  return '<svg viewBox="0 0 60 60">' + punten + lijnen + '</svg>';
+}
+
+/* ---------- acties ---------- */
+function kiesRol(r) { S.rol = r; scherm = 'home'; bewaar(); teken(); }
+function ga(s) { scherm = s; melding = ''; keuzes = []; smaak = null; teken(); }
+function openRonde(id) {
+  if (waarde('start_' + id) === norm(ronde(id).startwoord)) { S.open.push(id); bewaar(); ga(id); }
+  else { melding = id; teken(); }
+}
+function controleerLaptop(id) {
+  if (waarde('lap_' + id) === antwoordLaptop(id)) { S.opgelost.push(id); melding = ''; bewaar(); }
+  else melding = id;
+  teken();
+}
+function kiesZien(v, o) { zienKeuze[v] = o; teken(); }
+function controleerZien(i) {
+  const v = CONFIG.zien.vragen[i];
+  if (waarde('zien_in_' + i) === v.opties[v.juist][1]) { if (!S.delen.includes(i)) S.delen.push(i); zienFout = -1; bewaar(); }
+  else zienFout = i;
+  teken();
+}
+function toonHint(id) { hintOpen[id] = true; teken(); }
+function controleerHoren() {
+  melding = waarde('horen_in') === horenAntwoord() ? 'juist' : 'fout'; teken();
+}
+function kiesVoorwerp(v, o) { keuzes[v] = o; teken(); }
+function controleerVoelen() {
+  melding = waarde('voelen_in') === voelenSleutel() ? 'juist' : 'fout'; teken();
+}
+function kiesSmaak(o) { smaak = o; teken(); }
+function openFinale() {
+  if (waarde('finale_in') === norm(CONFIG.finalewoord)) { S.finale = true; bewaar(); melding = ''; }
+  else melding = 'finale';
+  teken();
+}
+function reset() {
+  if (!resetKlaar) { resetKlaar = true; teken(); return; }
+  S = { rol: null, open: [], opgelost: [], finale: false, delen: [] }; resetKlaar = false; scherm = 'home'; bewaar(); teken();
+}
+
+/* ---------- schermen ---------- */
+function kiesScherm() {
+  return '<h1>🎄 ' + CONFIG.titel + '</h1><p class="sub">Wie ben jij?</p><div class="rooster">' +
+    CONFIG.spelers.map(n => '<button onclick="kiesRol(\'' + n + '\')">' + n + '</button>').join('') +
+    '</div><button class="stil" style="margin-top:24px" onclick="kiesRol(\'Laptop\')">💻 Dit is de centrale laptop</button>';
+}
+
+function laptopScherm() {
+  let h = '<h1>🎄 ' + CONFIG.titel + '</h1><p class="sub">Vier zintuigen, vier cijfers, één slot.</p><div class="rooster">';
+  CONFIG.rondes.forEach(r => {
+    h += '<div class="kaart tegel"><div class="icoon">' + r.icoon + '</div><h2>' + r.naam + '</h2>';
+    if (S.opgelost.includes(r.id)) h += '<div class="groot">' + r.cijfer + '</div>';
+    else {
+      h += '<input id="lap_' + r.id + '" placeholder="antwoord" autocomplete="off">' +
+        '<button onclick="controleerLaptop(\'' + r.id + '\')">Controleer</button>' +
+        '<div class="fout">' + (melding === r.id ? 'Nog niet juist...' : '') + '</div>' +
+        (hintOpen[r.id] ? '<p>' + r.hint + '</p>' :
+          '<button class="stil" onclick="toonHint(\'' + r.id + '\')">Hint (kost één kerstliedje)</button>');
+    }
+    h += '</div>';
+  });
+  h += '</div>';
+  if (S.opgelost.length === CONFIG.rondes.length)
+    h += '<div class="kaart"><h2>🔐 Finale</h2><p>Jullie hebben de vier cijfers, maar in welke volgorde? ' +
+      'Open de finale op jullie gsm met dit woord:</p><div class="code">' + CONFIG.finalewoord + '</div></div>';
+  return h;
+}
+
+function thuisScherm() {
+  let h = '<h1>🎄 ' + CONFIG.titel + '</h1><p class="sub">Dag ' + S.rol + '! Open een ronde met het woord uit het pakje.</p>';
+  CONFIG.rondes.forEach(r => {
+    h += '<div class="kaart"><h2>' + r.icoon + ' ' + r.naam + '</h2>';
+    if (S.open.includes(r.id)) h += '<button onclick="ga(\'' + r.id + '\')">Open</button>';
+    else h += '<input id="start_' + r.id + '" placeholder="startwoord" autocomplete="off">' +
+      '<button onclick="openRonde(\'' + r.id + '\')">Ontgrendel</button>' +
+      '<div class="fout">' + (melding === r.id ? 'Dat woord klopt niet.' : '') + '</div>';
+    h += '</div>';
+  });
+  h += '<div class="kaart"><h2>🔐 Finale</h2>';
+  if (S.finale) h += '<p>Jouw aanwijzing:</p><div class="code" style="font-size:1.1rem;letter-spacing:0">' + CONFIG.finale[S.rol] + '</div>';
+  else h += '<input id="finale_in" placeholder="finalewoord" autocomplete="off"><button onclick="openFinale()">Ontgrendel</button>' +
+    '<div class="fout">' + (melding === 'finale' ? 'Dat woord klopt niet.' : '') + '</div>';
+  return h + '</div>';
+}
+
+function zienScherm() {
+  let h = '<p>Drie foto\'s, drie rollen. Bij elke foto doet iemand anders iets. Toon je scherm aan niemand!</p>';
+  CONFIG.zien.vragen.forEach((v, i) => {
+    h += '<div class="kaart binnen"><h2>Foto ' + (i + 1) + '</h2>';
+    if (S.rol === v.kijker)
+      h += '<span class="rol">Jij ziet de foto</span><p>' + v.kiezer + ' heeft de vraag. Beschrijf wat je ziet en beantwoord de vragen die je krijgt.</p>' +
+        '<img class="fotoimg" src="' + v.bestand + '" alt="Foto ' + (i + 1) + '">';
+    else if (S.rol === v.kiezer) {
+      h += '<span class="rol">Jij kiest</span><p>' + v.kijker + ' ziet de foto. Vraag wat je moet weten en kies dan:</p><p><b>' + v.vraag + '</b></p>' +
+        v.opties.map((o, j) => '<button class="' + (zienKeuze[i] === j ? 'gekozen' : 'stil') +
+          '" onclick="kiesZien(' + i + ',' + j + ')">' + o[0] + '</button>').join('');
+      if (zienKeuze[i] !== undefined)
+        h += '<p>Geef deze code door aan ' + v.kraker + ':</p><div class="code">' + v.opties[zienKeuze[i]][1] + '</div>';
+    } else {
+      h += '<span class="rol">Jij kraakt de code</span>';
+      if (S.delen.includes(i)) h += '<p>Juist! Jouw stukje van het woord:</p><div class="code">' + v.deel + '</div>';
+      else h += '<p>' + v.kiezer + ' geeft je een code van twee cijfers.</p>' +
+        '<input id="zien_in_' + i + '" inputmode="numeric" placeholder="code" autocomplete="off">' +
+        '<button onclick="controleerZien(' + i + ')">Controleer</button>' +
+        '<div class="fout">' + (zienFout === i ? 'Die code klopt niet. Verkeerd antwoord gekozen?' : '') + '</div>';
+    }
+    h += '</div>';
+  });
+  return h + '<p>Plak de drie stukjes aan elkaar (foto 1, 2, 3) en tik het woord in op de laptop.</p>';
+}
+
+function horenScherm() {
+  const c = CONFIG.horen;
+  if (S.rol === c.beschrijver)
+    return '<span class="rol">Jij beschrijft</span><p>Toon je scherm aan niemand. Beschrijf deze vijf tekens, van links naar rechts, enkel met woorden. Geen gebaren!</p>' +
+      '<div class="tekens">' + c.reeks.map(i => '<div class="teken">' + tekenSvg(i) + '</div>').join('') + '</div>';
+  if (S.rol === c.legende)
+    return '<span class="rol">Jij hebt de legende</span><p>Toon je scherm aan niemand. Luister naar de beschrijving en zeg welk cijfer bij elk teken hoort.</p>' +
+      '<div class="tekens">' + TEKENS.map((t, i) => '<div class="teken klein">' + tekenSvg(i) + c.cijfers[i] + '</div>').join('') + '</div>';
+  let h = '<span class="rol">Jij tikt in</span><p>Tik de vijf cijfers in die je te horen krijgt.</p>' +
+    '<input id="horen_in" inputmode="numeric" placeholder="5 cijfers" autocomplete="off"><button onclick="controleerHoren()">Controleer</button>';
+  if (melding === 'juist') h += '<p>Juist! Tik dit woord in op de laptop:</p><div class="code">' + c.rondecode + '</div>';
+  if (melding === 'fout') h += '<div class="fout">Nog niet juist, luister nog eens goed.</div>';
+  return h;
+}
+
+function voelenScherm() {
+  const c = CONFIG.voelen;
+  if (S.rol === c.voeler)
+    return '<span class="rol">Jij voelt</span><p>Leg je gsm weg en doe de blinddoek om. Voel de voorwerpen één voor één en beschrijf wat je voelt. ' +
+      'Je mag niet zeggen wat het volgens jou is!</p>';
+  if (S.rol === c.kiezer) {
+    let h = '<span class="rol">Jij kiest</span><p>Luister naar de beschrijving en kies per voorwerp. Je ziet de voorwerpen zelf niet.</p>';
+    c.voorwerpen.forEach((v, i) => {
+      h += '<div class="kaart"><h2>Voorwerp ' + (i + 1) + '</h2>' + v.opties.map((o, j) =>
+        '<button class="' + (keuzes[i] === j ? 'gekozen' : 'stil') + '" onclick="kiesVoorwerp(' + i + ',' + j + ')">' + o[0] + '</button>').join('') + '</div>';
+    });
+    if (c.voorwerpen.every((v, i) => keuzes[i] !== undefined))
+      h += '<p>Geef deze sleutel door aan ' + c.kraker + ':</p><div class="code">' + c.voorwerpen.map((v, i) => v.opties[keuzes[i]][1]).join(' ') + '</div>';
+    return h;
+  }
+  let h = '<span class="rol">Jij kraakt de code</span><p>' + c.kiezer + ' geeft je straks een sleutel van zes cijfers. Tik die hier in.</p>' +
+    '<input id="voelen_in" inputmode="numeric" placeholder="6 cijfers" autocomplete="off"><button onclick="controleerVoelen()">Controleer</button>';
+  if (melding === 'juist') h += '<p>Juist! Tik dit woord in op de laptop:</p><div class="code">' + c.rondecode + '</div>';
+  if (melding === 'fout') h += '<div class="fout">Die sleutel past niet. Minstens één voorwerp is fout gekozen.</div>';
+  return h;
+}
+
+function proevenScherm() {
+  const b = CONFIG.proeven.bekers.find(b => b.speler === S.rol);
+  let h = '<span class="rol">Beker ' + b.beker + '</span><p>Proef blind van beker ' + b.beker + '. Wat is het?</p>' +
+    b.opties.map((o, j) => '<button class="' + (smaak === j ? 'gekozen' : 'stil') + '" onclick="kiesSmaak(' + j + ')">' + o[0] + '</button>').join('');
+  if (smaak !== null) h += '<p>Jouw cijfer:</p><div class="groot">' + b.opties[smaak][1] + '</div>' +
+    '<p>Tik op de laptop de drie cijfers in, in de volgorde van de bekers A, B, C.</p>';
+  return h;
+}
+
+function teken() {
+  let h;
+  if (!S.rol) h = kiesScherm();
+  else if (S.rol === 'Laptop') h = laptopScherm();
+  else if (scherm === 'home') h = thuisScherm();
+  else {
+    const r = ronde(scherm);
+    const inhoud = { zien: zienScherm, horen: horenScherm, voelen: voelenScherm, proeven: proevenScherm }[scherm]();
+    h = '<h1>' + r.icoon + ' ' + r.naam + '</h1><div class="kaart">' + inhoud + '</div>' +
+      '<button class="stil terug" onclick="ga(\'home\')">← Terug</button>';
+  }
+  if (S.rol && (S.rol === 'Laptop' || scherm === 'home'))
+    h += '<div class="voet">' + S.rol + ' · <a href="#" onclick="reset();return false">' +
+      (resetKlaar ? 'Zeker? Tik nog eens om alles te wissen' : 'opnieuw beginnen') + '</a></div>';
+  app.innerHTML = h;
+}
+teken();
+</script>
+</body>
+</html>
