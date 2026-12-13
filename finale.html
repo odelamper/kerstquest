@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operatie Kerstster: finale</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{--g:#39ff6a;--g2:#1fbf48;--bg:#020804;--rood:#ff3b3b;--geel:#e6ff5a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--g);font-family:"Share Tech Mono",Consolas,"Courier New",monospace;min-height:100vh}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+  #app{max-width:560px;margin:0 auto;padding:20px 16px 50px}
+  .kop{background:var(--g);color:#001a07;padding:6px 12px;letter-spacing:2px;display:flex;justify-content:space-between}
+  h1{font-size:1.6rem;letter-spacing:3px;text-align:center;margin:22px 0 6px;text-shadow:0 0 10px var(--g)}
+  p{line-height:1.5}
+  .paneel{border:2px solid var(--g);margin-top:16px}
+  .paneel .titel{background:var(--g);color:#001a07;padding:4px 10px;letter-spacing:1px}
+  .paneel .inhoud{padding:14px}
+  button{display:block;width:100%;margin-top:12px;background:transparent;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.2rem;padding:14px;letter-spacing:3px;cursor:pointer}
+  button:active{background:var(--g);color:#001a07}
+  .cijfers{display:flex;gap:8px;justify-content:center;margin:10px 0 14px}
+  .cijfers span{width:52px;height:64px;border:2px solid var(--g);display:flex;align-items:center;justify-content:center;font-size:2.2rem;text-shadow:0 0 10px var(--g)}
+  .aanwijzing{font-size:1.15rem;text-align:center;color:var(--geel)}
+  .regel{border-left:3px solid var(--g2);padding-left:10px;margin:8px 0;opacity:.9}
+  .wissel{text-align:center;margin-top:26px;font-size:.85rem;opacity:.6}
+  .wissel a{color:var(--g)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* De drie aanwijzingen. Samen leiden ze naar precies één code: 6 2 9 3 8.
+   Gecontroleerd over alle mogelijke codes; met maar twee aanwijzingen blijven er nog 2 tot 6 over. */
+const AANWIJZINGEN = {
+  Elias:  { cijfers: '67415', tekst: 'Eén cijfer is juist en staat op de juiste plaats.' },
+  Camie:  { cijfers: '51978', tekst: 'Twee cijfers zijn juist en staan op de juiste plaats.' },
+  Mathis: { cijfers: '12574', tekst: 'Eén cijfer is juist en staat op de juiste plaats.' }
+};
+
+const app = document.getElementById('app');
+let wie = new URLSearchParams(location.search).get('wie');
+try { if (!wie) wie = localStorage.getItem('kq_agent'); } catch (e) {}
+
+function kies(n) { wie = n; try { localStorage.setItem('kq_agent', n); } catch (e) {} teken(); }
+function wissel() { wie = null; try { localStorage.removeItem('kq_agent'); } catch (e) {} teken(); }
+
+function teken() {
+  let h = '<div class="kop"><span>OPERATIE KERSTSTER</span><span>FINALE</span></div>';
+  if (!wie || !AANWIJZINGEN[wie]) {
+    h += '<h1>IDENTIFICEER JEZELF</h1><p style="text-align:center">Welke agent ben jij?</p>' +
+      Object.keys(AANWIJZINGEN).map(n => '<button onclick="kies(\'' + n + '\')">[ AGENT ' + n.toUpperCase() + ' ]</button>').join('');
+  } else {
+    const a = AANWIJZINGEN[wie];
+    h += '<h1>AGENT ' + wie.toUpperCase() + '</h1>' +
+      '<div class="paneel"><div class="titel">OPDRACHT</div><div class="inhoud">' +
+      '<p>De dubbelagent heeft vier valse dossiers gemaakt. Vind de <b>vijf nummers van de echte dossiers</b>.</p>' +
+      '<div class="regel">De code heeft 5 verschillende cijfers van 1 tot 9.</div>' +
+      '<div class="regel">Het eerste cijfer is het dossier voor slot 1, het tweede voor slot 2, enzovoort.</div>' +
+      '<div class="regel">Elke agent heeft één aanwijzing. Niemand kan het alleen.</div>' +
+      '<p>Tik de code in op de terminal.</p></div></div>' +
+      '<div class="paneel"><div class="titel">JOUW AANWIJZING // NIET TONEN, WEL VOORLEZEN</div><div class="inhoud">' +
+      '<div class="cijfers">' + a.cijfers.split('').map(c => '<span>' + c + '</span>').join('') + '</div>' +
+      '<div class="aanwijzing">' + a.tekst + '</div></div></div>' +
+      '<div class="wissel">Agent ' + wie + ' · <a href="#" onclick="wissel();return false">andere agent</a></div>';
+  }
+  app.innerHTML = h;
+}
+teken();
+</script>
+</body>
+</html>

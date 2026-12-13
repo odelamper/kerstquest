@@ -66,6 +66,20 @@
   .overlay .start{margin-top:24px;border:2px solid var(--g);padding:10px 26px;font-size:1.3rem;cursor:pointer;letter-spacing:3px}
   .overlay .start:hover{background:var(--g);color:#001a07}
   .verborgen{display:none}
+  .dossier .groot{position:absolute;right:10px;bottom:4px;font-size:3.4rem;opacity:.16;line-height:1}
+  .dossier.vals{border-color:var(--rood);background:rgba(255,59,59,.07)}
+  .dossier.vals .fragment{color:var(--rood);text-shadow:none;text-decoration:line-through;opacity:.6}
+  .dossier.vals .stempel{border-color:var(--rood);color:var(--rood)}
+  .dossier.echt{border-color:var(--geel);box-shadow:0 0 18px rgba(230,255,90,.35)}
+  .dossier.echt .stempel{background:var(--geel);color:#001a07;border-color:var(--geel);font-size:1rem;padding:2px 10px}
+  .finale-in{display:flex;gap:10px;margin-top:18px}
+  .finale-in input{background:#000;border:2px solid var(--g);color:var(--g);font:inherit;font-size:2rem;letter-spacing:14px;width:300px;text-align:center;padding:6px;outline:none}
+  .finale-in .start{margin-top:0}
+  .finale-fout{color:var(--rood);min-height:1.4em;margin-top:10px;font-size:1.1rem}
+  .slotlijst{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:20px}
+  .slot{border:2px solid var(--geel);padding:12px 18px;color:var(--geel)}
+  .slot b{display:block;font-size:2.6rem;letter-spacing:8px;margin-top:6px;text-shadow:0 0 12px var(--geel)}
+  .voet .knop.finaleknop{border-color:var(--geel);color:var(--geel)}
 </style>
 </head>
 <body>
@@ -90,6 +104,7 @@
   <div class="voet">
     <span>FRAGMENTEN</span><div class="balk"><div id="voortgang"></div></div>
     <span id="procent">0%</span>
+    <span class="knop finaleknop verborgen" id="finaleknop" onclick="openFinale()">[ FINALE ]</span>
     <span class="knop" id="geluid" title="Geluid aan of uit">GELUID: AAN</span>
   </div>
 </div>
@@ -101,9 +116,18 @@
 
 <div class="overlay verborgen" id="finale">
   <h2>ALLE FRAGMENTEN ONTVANGEN</h2>
-  <p>Negen fragmenten liggen in het dossier. Maar opgelet, agenten: een dubbelagent heeft vier valse codes tussen de echte gestoken. Slechts vijf fragmenten openen de sloten.</p>
-  <p>Wacht op de laatste opdracht om de echte vijf te vinden.</p>
-  <div class="start" onclick="document.getElementById('finale').classList.add('verborgen')">[ TERUG NAAR HET DOSSIER ]</div>
+  <p>Negen fragmenten liggen in het dossier. Maar opgelet, agenten: een dubbelagent heeft vier valse codes tussen de echte gestoken. Slechts vijf dossiers zijn echt.</p>
+  <p>Scan de laatste QR-code. Elk van jullie krijgt één aanwijzing. Samen vinden jullie de <b>vijf nummers van de echte dossiers</b>, in de volgorde van slot 1 tot slot 5.</p>
+  <div class="finale-in"><input id="finalecode" maxlength="5" autocomplete="off" placeholder="_____"><div class="start" onclick="controleerFinale()">[ ONTMASKER ]</div></div>
+  <div class="finale-fout" id="finalefout"></div>
+  <div class="start" style="border-width:1px;font-size:1rem" onclick="sluitFinale()">[ TERUG NAAR HET DOSSIER ]</div>
+</div>
+
+<div class="overlay verborgen" id="slotscherm">
+  <h2>DUBBELAGENT ONTMASKERD</h2>
+  <p>Vier dossiers zijn vervalst. Deze vijf codes openen de sloten:</p>
+  <div class="slotlijst" id="slotlijst"></div>
+  <div class="start" style="border-width:1px;font-size:1rem" onclick="document.getElementById('slotscherm').classList.add('verborgen')">[ TOON HET DOSSIER ]</div>
 </div>
 
 <script>
@@ -124,11 +148,15 @@ const MISSIES = [
   { naam: 'MISSIE 9',      code: '0009', fragment: '724' }
 ];
 
+/* FINALE: de nummers van de 5 echte dossiers, in de volgorde van slot 1 tot 5.
+   Slot 1 = fragment van dossier 6, slot 2 = dossier 2, slot 3 = dossier 9, slot 4 = dossier 3, slot 5 = dossier 8. */
+const FINALE = { code: '62938' };
+
 const OPSLAG = 'kq_terminal_v1';
-let open = [];
-try { open = JSON.parse(localStorage.getItem(OPSLAG) || '[]'); } catch (e) {}
-if (new URLSearchParams(location.search).has('reset')) { open = []; bewaar(); }
-function bewaar() { try { localStorage.setItem(OPSLAG, JSON.stringify(open)); } catch (e) {} }
+let open = [], ontmaskerd = false;
+try { const o = JSON.parse(localStorage.getItem(OPSLAG) || '{}'); open = o.open || []; ontmaskerd = !!o.ontmaskerd; } catch (e) {}
+if (new URLSearchParams(location.search).has('reset')) { open = []; ontmaskerd = false; bewaar(); }
+function bewaar() { try { localStorage.setItem(OPSLAG, JSON.stringify({ open: open, ontmaskerd: ontmaskerd })); } catch (e) {} }
 const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 /* ---------- geluid ---------- */
@@ -174,10 +202,16 @@ function tekenDossiers() {
     d.id = 'dossier' + i;
     const nr = 'DOSSIER 0' + (i + 1);
     if (open.includes(i)) {
-      d.innerHTML = '<div class="nr">' + nr + '</div><div class="naam">' + m.naam + '</div>' +
-        '<div class="stempel">ONTSLEUTELD</div><div class="fragment">' + m.fragment + '</div>';
+      let stempel = 'ONTSLEUTELD';
+      if (ontmaskerd) {
+        const plek = FINALE.code.indexOf(String(i + 1));
+        if (plek >= 0) { d.className += ' echt'; stempel = 'SLOT ' + (plek + 1); }
+        else { d.className += ' vals'; stempel = 'VERVALST'; }
+      }
+      d.innerHTML = '<div class="groot">' + (i + 1) + '</div><div class="nr">' + nr + '</div><div class="naam">' + m.naam + '</div>' +
+        '<div class="stempel">' + stempel + '</div><div class="fragment">' + m.fragment + '</div>';
     } else {
-      d.innerHTML = '<div class="nr">' + nr + ' // VERGRENDELD</div><div class="naam">' + m.naam + '</div>' +
+      d.innerHTML = '<div class="groot">' + (i + 1) + '</div><div class="nr">' + nr + ' // VERGRENDELD</div><div class="naam">' + m.naam + '</div>' +
         '<input id="in' + i + '" autocomplete="off" spellcheck="false" placeholder="_ _ _ _">' +
         '<button onclick="controleer(' + i + ')">[ ONTSLEUTEL ]</button><div class="melding" id="m' + i + '"></div>';
     }
@@ -189,6 +223,7 @@ function tekenDossiers() {
   document.getElementById('teller').textContent = n + '/9 ONTSLEUTELD';
   document.getElementById('voortgang').style.width = (n / 9 * 100) + '%';
   document.getElementById('procent').textContent = Math.round(n / 9 * 100) + '%';
+  document.getElementById('finaleknop').classList.toggle('verborgen', n < 9);
 }
 
 function controleer(i) {
@@ -213,7 +248,7 @@ function controleer(i) {
 function onthul(i) {
   const m = MISSIES[i], d = document.getElementById('dossier' + i);
   d.className = 'dossier open';
-  d.innerHTML = '<div class="nr">DOSSIER 0' + (i + 1) + '</div><div class="naam">' + m.naam + '</div>' +
+  d.innerHTML = '<div class="groot">' + (i + 1) + '</div><div class="nr">DOSSIER 0' + (i + 1) + '</div><div class="naam">' + m.naam + '</div>' +
     '<div class="stempel">ONTSLEUTELD</div><div class="fragment" id="f' + i + '">###</div>';
   const f = document.getElementById('f' + i);
   let stap = 0;
@@ -231,9 +266,45 @@ function onthul(i) {
     if (n === 9) setTimeout(() => {
       log('ALLE FRAGMENTEN BINNEN. Waarschuwing: dubbelagent gedetecteerd.', 'rood');
       piep(440, .2); setTimeout(() => piep(330, .2), 220); setTimeout(() => piep(220, .5), 440);
-      document.getElementById('finale').classList.remove('verborgen');
+      document.getElementById('finaleknop').classList.remove('verborgen');
+      openFinale();
     }, 900);
   }
+}
+
+/* ---------- finale ---------- */
+function openFinale() {
+  if (ontmaskerd) { toonSloten(); return; }
+  document.getElementById('finale').classList.remove('verborgen');
+  setTimeout(() => document.getElementById('finalecode').focus(), 50);
+}
+function sluitFinale() { document.getElementById('finale').classList.add('verborgen'); }
+document.getElementById('finalecode').addEventListener('keydown', e => { if (e.key === 'Enter') controleerFinale(); });
+function controleerFinale() {
+  const inp = document.getElementById('finalecode'), w = norm(inp.value);
+  if (w === FINALE.code) {
+    ontmaskerd = true; bewaar(); sluitFinale();
+    log('DUBBELAGENT ONTMASKERD. 4 dossiers vervalst.', 'geel');
+    /* valse dossiers een voor een rood, daarna de echte in volgorde geel */
+    const vals = MISSIES.map((m, i) => i).filter(i => !FINALE.code.includes(String(i + 1)));
+    vals.forEach((i, k) => setTimeout(() => {
+      const d = document.getElementById('dossier' + i); d.className = 'dossier open vals';
+      d.querySelector('.stempel').textContent = 'VERVALST'; piep(160, .3, 'sawtooth');
+    }, 500 + k * 600));
+    FINALE.code.split('').forEach((c, k) => setTimeout(() => {
+      const i = Number(c) - 1, d = document.getElementById('dossier' + i); d.className = 'dossier open echt';
+      d.querySelector('.stempel').textContent = 'SLOT ' + (k + 1); piep(700 + k * 120, .2);
+    }, 500 + vals.length * 600 + 400 + k * 700));
+    setTimeout(toonSloten, 500 + vals.length * 600 + 400 + 5 * 700 + 1200);
+  } else {
+    document.getElementById('finalefout').textContent = '!! FOUT. De dubbelagent lacht in zijn vuistje. Probeer opnieuw.';
+    log('Ongeldige finalecode: ' + w, 'rood'); piep(140, .4, 'sawtooth'); inp.select();
+  }
+}
+function toonSloten() {
+  document.getElementById('slotlijst').innerHTML = FINALE.code.split('').map((c, k) =>
+    '<div class="slot">SLOT ' + (k + 1) + '<b>' + MISSIES[Number(c) - 1].fragment + '</b></div>').join('');
+  document.getElementById('slotscherm').classList.remove('verborgen');
 }
 
 /* ---------- klok ---------- */
