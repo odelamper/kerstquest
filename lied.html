@@ -36,7 +36,7 @@
    stopNa: aantal seconden waarna het lied stopt.
    opties: vul hier zelf de tekstfragmenten in; "juist" = plaats van het juiste fragment (0 = het eerste). */
 const LIED = {
-  muziek: 'muziek/lied.mp3',
+  muziek: "1 - 08 - It's Gonna Be A Cold, Cold Christmas.mp3",
   stopNa: 53,
   opties: [
     'Tekstfragment 1 (vul zelf in)',
@@ -57,7 +57,7 @@ function wissel() { if (speler) speler.pause(); rol = null; fout = []; opgelost 
 
 function speel() {
   if (!speler) {
-    speler = new Audio(eigenBestand || LIED.muziek);
+    speler = new Audio(eigenBestand || encodeURI(LIED.muziek));
     speler.addEventListener('timeupdate', () => {
       const t = speler.currentTime;
       if (t >= LIED.stopNa) { speler.pause(); speler.currentTime = LIED.stopNa; gestopt = true; teken(); return; }
