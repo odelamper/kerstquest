@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerstquest: in één lijn</title>
+<style>
+  :root{--groen:#0f3d2e;--donker:#0a2a20;--rood:#c0392b;--goud:#e6c36a;--licht:#f7f3e8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--donker);color:var(--licht);min-height:100vh}
+  #app{max-width:600px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:1.7rem;margin:8px 0 4px;color:var(--goud);text-align:center}
+  p{line-height:1.5;margin:8px 0}
+  .kaart{background:var(--groen);border:1px solid rgba(230,195,106,.35);border-radius:14px;padding:16px;margin:14px 0}
+  button{font:inherit;font-weight:600;background:var(--goud);color:#2b2100;border:0;border-radius:10px;padding:14px 16px;cursor:pointer;width:100%;margin-top:10px}
+  button.stil{background:transparent;color:var(--licht);border:1px solid rgba(247,243,232,.4);font-weight:500}
+  .bord{background:#fbf7ec;border-radius:14px;margin-top:12px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .bord svg{display:block;width:100%;height:auto}
+  .rij{display:flex;gap:10px}
+  .status{text-align:center;font-weight:600;margin-top:10px;min-height:1.4em}
+  .status.fout{color:#ffb3a7}
+  .teller{text-align:center;opacity:.75;font-size:.9rem;margin-top:4px}
+  .code{font-size:2.2rem;font-weight:800;letter-spacing:6px;color:var(--goud);text-align:center;background:var(--donker);border-radius:10px;padding:14px;margin-top:10px}
+  .hint{background:var(--donker);border-left:4px solid var(--goud);padding:10px 12px;border-radius:8px;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* Instellingen: de figuur (punten en lijnen), de code en de tips. */
+const LIJN = {
+  code: '3852',
+  punten: {
+    T: [3, 0], A1: [2, 1.5], B1: [4, 1.5], A2: [1, 3], B2: [5, 3], A3: [0, 4.5], B3: [6, 4.5],
+    C1: [2.5, 4.5], C2: [3.5, 4.5], D1: [2.5, 5.6], D2: [3.5, 5.6]
+  },
+  lijnen: [
+    ['T','A1'], ['T','B1'], ['A1','B1'], ['A1','A2'], ['B1','B2'], ['A2','B2'], ['A2','A3'], ['B2','B3'],
+    ['A3','C1'], ['C1','C2'], ['C2','B3'], ['C1','D1'], ['D1','D2'], ['D2','C2'], ['A1','B2'], ['B1','A2']
+  ],
+  tips: [
+    'Waar je begint, maakt alles uit.',
+    'Tel bij elke stip hoeveel lijnen er samenkomen.',
+    'Begin op een stip waar een oneven aantal lijnen samenkomt. Er zijn er maar twee.'
+  ]
+};
+
+const SCHAAL = 52, RAND = 0.8;
+const xs = Object.values(LIJN.punten).map(p => p[0]), ys = Object.values(LIJN.punten).map(p => p[1]);
+const minX = Math.min(...xs), minY = Math.min(...ys);
+const BREED = (Math.max(...xs) - minX + 2 * RAND) * SCHAAL;
+const HOOG = (Math.max(...ys) - minY + 2 * RAND + 0.7) * SCHAAL;   /* extra ruimte bovenaan voor de ster */
+const px = p => [(p[0] - minX + RAND) * SCHAAL, (p[1] - minY + RAND + 0.7) * SCHAAL];
+
+const app = document.getElementById('app');
+let pad = [], gebruikt = [], melding = '', foutMelding = false, tipsOpen = 0;
+
+const klaar = () => gebruikt.length === LIJN.lijnen.length;
+function vrijeLijnen(v) {
+  return LIJN.lijnen.map((l, i) => i).filter(i => !gebruikt.includes(i) && LIJN.lijnen[i].includes(v));
+}
+function vast() { return pad.length > 0 && !klaar() && vrijeLijnen(pad[pad.length - 1]).length === 0; }
+
+function tik(e) {
+  if (klaar() || vast()) return;
+  const svg = document.getElementById('bordsvg'), r = svg.getBoundingClientRect();
+  const fx = (e.clientX - r.left) / r.width * BREED, fy = (e.clientY - r.top) / r.height * HOOG;
+  let beste = null, afstand = 1e9;
+  for (const [naam, p] of Object.entries(LIJN.punten)) {
+    const [x, y] = px(p), d = Math.hypot(x - fx, y - fy);
+    if (d < afstand) { afstand = d; beste = naam; }
+  }
+  if (afstand > SCHAAL * 0.6) return;
+  melding = ''; foutMelding = false;
+  if (pad.length === 0) { pad.push(beste); teken(); return; }
+  const hier = pad[pad.length - 1];
+  if (beste === hier) return;
+  const i = LIJN.lijnen.findIndex(l => (l[0] === hier && l[1] === beste) || (l[1] === hier && l[0] === beste));
+  if (i < 0) { melding = 'Daar loopt geen lijn naartoe.'; foutMelding = true; }
+  else if (gebruikt.includes(i)) { melding = 'Die lijn heb je al getekend.'; foutMelding = true; }
+  else { gebruikt.push(i); pad.push(beste); }
+  teken();
+}
+function terug() {
+  if (klaar()) return;
+  if (gebruikt.length) { gebruikt.pop(); pad.pop(); } else pad = [];
+  melding = ''; teken();
+}
+function opnieuw() { pad = []; gebruikt = []; melding = ''; teken(); }
+
+function bordSvg() {
+  const af = klaar();
+  let s = '<svg id="bordsvg" viewBox="0 0 ' + BREED + ' ' + HOOG + '" onclick="tik(event)">';
+  /* ster als versiering boven de top (geen punt om op te tikken) */
+  const [tx, ty] = px(LIJN.punten.T);
+  const ster = []; for (let k = 0; k < 10; k++) {
+    const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 9 : 22;
+    ster.push((tx + r * Math.cos(a)).toFixed(1) + ',' + (ty - 34 + r * Math.sin(a)).toFixed(1));
+  }
+  s += '<polygon points="' + ster.join(' ') + '" fill="#e6c36a" stroke="#a8862f" stroke-width="2"/>';
+  /* alle lijnen van de figuur, licht */
+  LIJN.lijnen.forEach(([a, b]) => {
+    const [x1, y1] = px(LIJN.punten[a]), [x2, y2] = px(LIJN.punten[b]);
+    s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#d9d0bb" stroke-width="5" stroke-linecap="round"/>';
+  });
+  /* getekende lijnen */
+  gebruikt.forEach(i => {
+    const [a, b] = LIJN.lijnen[i], [x1, y1] = px(LIJN.punten[a]), [x2, y2] = px(LIJN.punten[b]);
+    s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (af ? '#1f8a4c' : '#c0392b') +
+      '" stroke-width="7" stroke-linecap="round"/>';
+  });
+  /* punten */
+  const hier = pad[pad.length - 1];
+  for (const [naam, p] of Object.entries(LIJN.punten)) {
+    const [x, y] = px(p);
+    if (naam === hier && !af) s += '<circle cx="' + x + '" cy="' + y + '" r="17" fill="none" stroke="#e6c36a" stroke-width="5"/>';
+    s += '<circle cx="' + x + '" cy="' + y + '" r="10" fill="' + (af ? '#1f8a4c' : '#1d1d1d') + '"/>';
+  }
+  return s + '</svg>';
+}
+
+function status() {
+  if (klaar()) return '<div class="status">Gelukt! De hele kerstboom in één lijn.</div><p>Jouw code:</p><div class="code">' + LIJN.code + '</div>';
+  if (vast()) return '<div class="status fout">Vast! Vanaf hier kan je nergens meer heen. Begin opnieuw, misschien ergens anders?</div>';
+  if (melding) return '<div class="status' + (foutMelding ? ' fout' : '') + '">' + melding + '</div>';
+  if (pad.length === 0) return '<div class="status">Tik op de stip waar je wil beginnen.</div>';
+  return '<div class="status">Tik op de volgende stip.</div>';
+}
+
+function teken() {
+  let h = '<h1>🎄 In één lijn</h1><div class="kaart">' +
+    '<p>Teken de hele kerstboom <b>in één lijn</b>: zonder je pen op te heffen en zonder een lijn twee keer te tekenen. Tik van stip naar stip.</p>' +
+    '<div class="bord">' + bordSvg() + '</div>' + status() +
+    '<div class="teller">' + gebruikt.length + ' van ' + LIJN.lijnen.length + ' lijnen</div>';
+  if (!klaar()) {
+    h += '<div class="rij"><button class="stil" onclick="terug()">↶ Laatste weg</button><button class="stil" onclick="opnieuw()">Opnieuw</button></div>';
+    for (let t = 0; t < tipsOpen; t++) h += '<div class="hint">💡 Tip ' + (t + 1) + ': ' + LIJN.tips[t] + '</div>';
+    if (tipsOpen < LIJN.tips.length) h += '<button class="stil" onclick="tipsOpen++;teken()">Tip ' + (tipsOpen + 1) + ' (kost één kerstliedje)</button>';
+  }
+  app.innerHTML = h + '</div>';
+}
+teken();
+</script>
+</body>
+</html>
