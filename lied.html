@@ -50,14 +50,14 @@ const LIED = {
 
 const app = document.getElementById('app');
 let rol = new URLSearchParams(location.search).get('wie');
-let fout = [], opgelost = false, speler = null, gestopt = false, probleem = false;
+let fout = [], opgelost = false, speler = null, gestopt = false, probleem = false, eigenBestand = null;
 
 function kies(r) { rol = r; teken(); }
 function wissel() { if (speler) speler.pause(); rol = null; fout = []; opgelost = false; gestopt = false; teken(); }
 
 function speel() {
   if (!speler) {
-    speler = new Audio(LIED.muziek);
+    speler = new Audio(eigenBestand || LIED.muziek);
     speler.addEventListener('timeupdate', () => {
       const t = speler.currentTime;
       if (t >= LIED.stopNa) { speler.pause(); speler.currentTime = LIED.stopNa; gestopt = true; teken(); return; }
@@ -71,6 +71,14 @@ function speel() {
   speler.currentTime = 0;
   speler.play().catch(() => { probleem = true; teken(); });
   teken();
+}
+
+function kiesBestand(inp) {
+  const f = inp.files && inp.files[0];
+  if (!f) return;
+  if (speler) speler.pause();
+  eigenBestand = URL.createObjectURL(f); speler = null; probleem = false; gestopt = false;
+  speel();
 }
 
 function antwoord(i) {
@@ -89,7 +97,8 @@ function teken() {
     const speelt = speler && !speler.paused;
     h = '<h1>🎧 Jij hoort het lied</h1><div class="kaart"><span class="rol">Lauranne</span>' +
       '<p>Zet je volume open en druk op play. Het lied stopt plots. Vertel Olivier waar het stopte: welke woorden hoorde je als laatste? Hij moet kiezen hoe het verder gaat.</p>';
-    if (probleem) h += '<div class="melding">Het lied kan niet afgespeeld worden. Staat het bestand wel in de repo?</div>';
+    if (probleem) h += '<div class="melding">Het lied staat niet online. Kies het mp3-bestand op deze gsm:</div>' +
+      '<input type="file" accept="audio/*" onchange="kiesBestand(this)" style="width:100%;margin-top:8px;color:var(--licht)">';
     if (gestopt) h += '<div class="stop">⏹ Stop! Hoe gaat het verder?</div>';
     h += '<button class="speel" onclick="speel()"' + (speelt ? ' disabled' : '') + '>' +
       (speelt ? '🎶 Luisteren...' : gestopt ? '↻ Nog eens' : '▶ Speel af') + '</button>' +
