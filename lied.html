@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerstquest: maak het lied af</title>
+<style>
+  :root{--groen:#0f3d2e;--donker:#0a2a20;--rood:#c0392b;--goud:#e6c36a;--licht:#f7f3e8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--donker);color:var(--licht);min-height:100vh}
+  #app{max-width:600px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:1.7rem;margin:8px 0 4px;color:var(--goud);text-align:center}
+  p{line-height:1.5;margin:8px 0}
+  .sub{text-align:center;opacity:.8;margin-bottom:20px}
+  .kaart{background:var(--groen);border:1px solid rgba(230,195,106,.35);border-radius:14px;padding:16px;margin:14px 0}
+  .rol{display:inline-block;background:var(--rood);border-radius:999px;padding:3px 12px;font-size:.85rem;margin-bottom:8px}
+  button{font:inherit;font-weight:600;background:var(--goud);color:#2b2100;border:0;border-radius:10px;padding:14px 16px;cursor:pointer;width:100%;margin-top:10px}
+  button.stil{background:transparent;color:var(--licht);border:1px solid rgba(247,243,232,.4);font-weight:500;text-align:left;line-height:1.4}
+  button.fout{background:#5a1f1a;color:#ffb3a7;border:1px solid #ffb3a7;text-align:left}
+  button.speel{font-size:1.4rem;padding:22px}
+  .balk{height:10px;background:var(--donker);border-radius:99px;overflow:hidden;margin-top:14px}
+  .balk div{height:100%;width:0;background:var(--goud);transition:width .25s linear}
+  .tijd{text-align:center;opacity:.8;margin-top:6px;font-variant-numeric:tabular-nums}
+  .stop{text-align:center;font-size:1.3rem;font-weight:700;color:var(--goud);margin-top:12px}
+  .code{font-size:2.2rem;font-weight:800;letter-spacing:6px;color:var(--goud);text-align:center;background:var(--donker);border-radius:10px;padding:14px;margin-top:10px}
+  .melding{text-align:center;min-height:1.4em;margin-top:10px;color:#ffb3a7}
+  .wissel{margin-top:30px;text-align:center;font-size:.85rem;opacity:.7}
+  .wissel a{color:var(--licht)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* Instellingen.
+   muziek: pad naar het mp3-bestand in de repo (of een volledige link).
+   stopNa: aantal seconden waarna het lied stopt.
+   opties: vul hier zelf de tekstfragmenten in; "juist" = plaats van het juiste fragment (0 = het eerste). */
+const LIED = {
+  muziek: 'muziek/lied.mp3',
+  stopNa: 53,
+  opties: [
+    'Tekstfragment 1 (vul zelf in)',
+    'Tekstfragment 2 (vul zelf in)',
+    'Tekstfragment 3 (vul zelf in)',
+    'Tekstfragment 4 (vul zelf in)'
+  ],
+  juist: 2,
+  code: '3618'
+};
+
+const app = document.getElementById('app');
+let rol = new URLSearchParams(location.search).get('wie');
+let fout = [], opgelost = false, speler = null, gestopt = false, probleem = false;
+
+function kies(r) { rol = r; teken(); }
+function wissel() { if (speler) speler.pause(); rol = null; fout = []; opgelost = false; gestopt = false; teken(); }
+
+function speel() {
+  if (!speler) {
+    speler = new Audio(LIED.muziek);
+    speler.addEventListener('timeupdate', () => {
+      const t = speler.currentTime;
+      if (t >= LIED.stopNa) { speler.pause(); speler.currentTime = LIED.stopNa; gestopt = true; teken(); return; }
+      const b = document.getElementById('voortgang'), tl = document.getElementById('teller');
+      if (b) b.style.width = (t / LIED.stopNa * 100) + '%';
+      if (tl) tl.textContent = Math.floor(t) + ' / ' + LIED.stopNa + ' s';
+    });
+    speler.addEventListener('error', () => { probleem = true; teken(); });
+  }
+  gestopt = false; probleem = false;
+  speler.currentTime = 0;
+  speler.play().catch(() => { probleem = true; teken(); });
+  teken();
+}
+
+function antwoord(i) {
+  if (i === LIED.juist) opgelost = true;
+  else if (!fout.includes(i)) fout.push(i);
+  teken();
+}
+
+function teken() {
+  let h;
+  if (!rol) {
+    h = '<h1>🎵 Maak het lied af</h1><p class="sub">Scan allebei dezelfde code. Wie ben jij?</p>' +
+      '<button onclick="kies(\'Lauranne\')">Lauranne</button>' +
+      '<button onclick="kies(\'Olivier\')">Olivier</button>';
+  } else if (rol === 'Lauranne') {
+    const speelt = speler && !speler.paused;
+    h = '<h1>🎧 Jij hoort het lied</h1><div class="kaart"><span class="rol">Lauranne</span>' +
+      '<p>Zet je volume open en druk op play. Het lied stopt plots. Vertel Olivier waar het stopte: welke woorden hoorde je als laatste? Hij moet kiezen hoe het verder gaat.</p>';
+    if (probleem) h += '<div class="melding">Het lied kan niet afgespeeld worden. Staat het bestand wel in de repo?</div>';
+    if (gestopt) h += '<div class="stop">⏹ Stop! Hoe gaat het verder?</div>';
+    h += '<button class="speel" onclick="speel()"' + (speelt ? ' disabled' : '') + '>' +
+      (speelt ? '🎶 Luisteren...' : gestopt ? '↻ Nog eens' : '▶ Speel af') + '</button>' +
+      '<div class="balk"><div id="voortgang" style="width:' + (gestopt ? 100 : 0) + '%"></div></div>' +
+      '<div class="tijd" id="teller">' + (gestopt ? LIED.stopNa : 0) + ' / ' + LIED.stopNa + ' s</div></div>';
+  } else {
+    h = '<h1>📝 Jij kiest de tekst</h1><div class="kaart"><span class="rol">Olivier</span>' +
+      '<p>Lauranne hoort een lied dat plots stopt. Vraag haar waar het stopte en kies hoe het verder gaat.</p>';
+    if (opgelost) h += '<p>Juist! Jouw code:</p><div class="code">' + LIED.code + '</div>';
+    else h += LIED.opties.map((o, i) => '<button class="' + (fout.includes(i) ? 'fout' : 'stil') +
+        '" onclick="antwoord(' + i + ')">' + o + '</button>').join('') +
+        '<div class="melding">' + (fout.length ? 'Nee, zo gaat het niet verder. Laat Lauranne nog eens luisteren.' : '') + '</div>';
+    h += '</div>';
+  }
+  if (rol) h += '<div class="wissel">' + rol + ' · <a href="#" onclick="wissel();return false">andere rol kiezen</a></div>';
+  app.innerHTML = h;
+}
+teken();
+</script>
+</body>
+</html>
