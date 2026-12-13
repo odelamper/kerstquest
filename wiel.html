@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerstquest: het geheime wiel</title>
+<style>
+  :root{--groen:#0f3d2e;--donker:#0a2a20;--rood:#c0392b;--goud:#e6c36a;--licht:#f7f3e8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--donker);color:var(--licht);min-height:100vh}
+  #app{max-width:600px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:1.7rem;margin:8px 0 4px;color:var(--goud);text-align:center}
+  p{line-height:1.5;margin:8px 0}
+  .sub{text-align:center;opacity:.8;margin-bottom:20px}
+  .kaart{background:var(--groen);border:1px solid rgba(230,195,106,.35);border-radius:14px;padding:16px;margin:14px 0}
+  .rol{display:inline-block;background:var(--rood);border-radius:999px;padding:3px 12px;font-size:.85rem;margin-bottom:8px}
+  button{font:inherit;font-weight:600;background:var(--goud);color:#2b2100;border:0;border-radius:10px;padding:14px 16px;cursor:pointer;width:100%;margin-top:10px}
+  input{font:inherit;width:100%;padding:12px;border-radius:10px;border:2px solid var(--goud);background:#fff;color:#222;text-transform:uppercase;text-align:center;letter-spacing:4px;font-size:1.3rem;margin-top:10px}
+  .code{font-size:2.2rem;font-weight:800;letter-spacing:6px;color:var(--goud);text-align:center;background:var(--donker);border-radius:10px;padding:14px;margin-top:10px}
+  .melding{text-align:center;min-height:1.4em;margin-top:10px;color:#ffb3a7}
+  .wielvak{background:#efe6d3;border-radius:16px;padding:8px;margin-top:10px;touch-action:none;user-select:none;-webkit-user-select:none}
+  .wielvak svg{display:block;width:100%;height:auto}
+  .draai{display:flex;gap:10px}
+  .draai button{margin-top:10px}
+  .wissel{margin-top:30px;text-align:center;font-size:.85rem;opacity:.7}
+  .wissel a{color:var(--licht)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* Instellingen. Het papier met de geheime boodschap hoort bij deze waarden:
+   sleutel "k onder A", geheim woord KERSTBOOM, versleuteld: zie het papier. */
+const WIEL = {
+  binnen: 'zhxdujpasoglweyirmcvkqfnbt',   // letters van de binnenste schijf, met de klok mee
+  geheimWoord: 'KERSTBOOM',
+  code: '8153'
+};
+const BUITEN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const STAP = 360 / 26;
+
+const app = document.getElementById('app');
+let rol = new URLSearchParams(location.search).get('wie');
+let stand = 0, opgelost = false, fout = false;
+
+function kies(r) { rol = r; teken(); }
+function wissel() { rol = null; opgelost = false; fout = false; teken(); }
+function draai(n) { stand = ((stand + n) % 26 + 26) % 26; zetWiel(); }
+function controleer() {
+  const v = (document.getElementById('woord').value || '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (v === WIEL.geheimWoord) { opgelost = true; fout = false; } else fout = true;
+  teken();
+}
+
+function wielSvg() {
+  const c = 200;
+  const plek = (i, r) => {
+    const a = (i * STAP - 90) * Math.PI / 180;
+    return [c + r * Math.cos(a), c + r * Math.sin(a)];
+  };
+  let s = '<svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">';
+  s += '<circle cx="200" cy="200" r="196" fill="#fff" stroke="#1d1d1d" stroke-width="3"/>';
+  s += '<circle cx="200" cy="200" r="157" fill="#fff" stroke="#1d1d1d" stroke-width="2"/>';
+  for (let i = 0; i < 26; i++) {
+    const a = i * STAP - 90 + STAP / 2;
+    const [x1, y1] = plek(i + .5, 157), [x2, y2] = plek(i + .5, 196);
+    s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#1d1d1d" stroke-width="1.5"/>';
+    const [x, y] = plek(i, 177);
+    s += '<text x="' + x + '" y="' + y + '" transform="rotate(' + (i * STAP) + ' ' + x + ' ' + y + ')" ' +
+      'text-anchor="middle" dominant-baseline="central" font-size="24" font-weight="700" fill="#1d1d1d" font-family="Arial, sans-serif">' + BUITEN[i] + '</text>';
+  }
+  /* draaiende binnenschijf */
+  s += '<g id="binnen" style="transition:transform .25s ease;transform-origin:200px 200px">';
+  s += '<circle cx="200" cy="200" r="150" fill="#fff" stroke="#1d1d1d" stroke-width="2"/>';
+  s += '<circle cx="200" cy="200" r="112" fill="#e8f3f6" stroke="#7fb3c8" stroke-width="3"/>';
+  for (let j = 0; j < 26; j++) {
+    const [x1, y1] = plek(j + .5, 112), [x2, y2] = plek(j + .5, 150);
+    s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#1d1d1d" stroke-width="1"/>';
+    const [x, y] = plek(j, 131);
+    s += '<text x="' + x + '" y="' + y + '" transform="rotate(' + (j * STAP) + ' ' + x + ' ' + y + ')" ' +
+      'text-anchor="middle" dominant-baseline="central" font-size="22" fill="#1d1d1d" font-family="Comic Sans MS, Chalkboard SE, Arial, sans-serif">' + WIEL.binnen[j] + '</text>';
+  }
+  s += '</g>';
+  /* kerstboompje in het midden, blijft rechtop */
+  s += '<polygon points="200,118 238,190 222,190 250,240 150,240 178,190 162,190" fill="#3f8f4f" stroke="#1f5a2c" stroke-width="3" stroke-linejoin="round"/>';
+  s += '<rect x="191" y="240" width="18" height="20" fill="#8a5a2b"/>';
+  s += '<polygon points="200,100 205,113 219,113 208,121 212,134 200,126 188,134 192,121 181,113 195,113" fill="#e6c36a" stroke="#a8862f" stroke-width="1.5"/>';
+  [[185, 200], [215, 210], [200, 175], [175, 228], [225, 230], [200, 222]].forEach(([x, y]) =>
+    s += '<circle cx="' + x + '" cy="' + y + '" r="5" fill="#c0392b"/>');
+  s += '<circle cx="200" cy="200" r="6" fill="#d4b04a" stroke="#8a6d1f" stroke-width="2"/>';
+  s += '</svg>';
+  return s;
+}
+function zetWiel() {
+  const g = document.getElementById('binnen');
+  if (g) g.style.transform = 'rotate(' + (-stand * STAP) + 'deg)';
+}
+
+/* slepen om te draaien */
+function maakSleepbaar() {
+  const vak = document.querySelector('.wielvak');
+  if (!vak) return;
+  let start = null, startStand = 0;
+  const hoek = e => {
+    const r = vak.getBoundingClientRect();
+    return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
+  };
+  vak.addEventListener('pointerdown', e => { start = hoek(e); startStand = stand; vak.setPointerCapture(e.pointerId); });
+  vak.addEventListener('pointermove', e => {
+    if (start === null) return;
+    let d = hoek(e) - start;
+    if (d > 180) d -= 360; if (d < -180) d += 360;
+    stand = ((startStand - Math.round(d / STAP)) % 26 + 26) % 26;
+    zetWiel();
+  });
+  const stop = () => { start = null; };
+  vak.addEventListener('pointerup', stop);
+  vak.addEventListener('pointercancel', stop);
+}
+
+function teken() {
+  let h;
+  if (!rol) {
+    h = '<h1>🎄 Het geheime wiel</h1><p class="sub">Scan allebei dezelfde code. Wie ben jij?</p>' +
+      '<button onclick="kies(\'Lauranne\')">Lauranne</button>' +
+      '<button onclick="kies(\'Olivier\')">Olivier</button>';
+  } else if (rol === 'Lauranne') {
+    h = '<h1>🔐 Jij hebt het wiel</h1><div class="kaart"><span class="rol">Lauranne</span>' +
+      '<p>Lees de sleutel op het papier en draai de binnenste schijf tot die goed staat. Zoek dan elke kleine letter van de boodschap op de binnenste schijf en lees de grote letter erboven. Dicteer die letters aan Olivier.</p>' +
+      '<div class="wielvak">' + wielSvg() + '</div>' +
+      '<div class="draai"><button onclick="draai(-1)">⟲ terug</button><button onclick="draai(1)">verder ⟳</button></div>' +
+      '<p style="opacity:.75;font-size:.9rem;text-align:center">Je kan ook met je vinger aan het wiel draaien.</p></div>';
+  } else {
+    h = '<h1>⌨️ Jij tikt in</h1><div class="kaart"><span class="rol">Olivier</span>';
+    if (opgelost) h += '<p>Juist! Het geheime woord was <b>' + WIEL.geheimWoord + '</b>. Jouw code:</p><div class="code">' + WIEL.code + '</div>';
+    else h += '<p>Lauranne ontcijfert de geheime boodschap met het wiel. Tik de letters in die zij dicteert.</p>' +
+      '<input id="woord" placeholder="geheim woord" autocomplete="off" autocapitalize="characters">' +
+      '<button onclick="controleer()">Controleer</button>' +
+      '<div class="melding">' + (fout ? 'Dat is het niet. Staat het wiel wel juist?' : '') + '</div>';
+    h += '</div>';
+  }
+  if (rol) h += '<div class="wissel">' + rol + ' · <a href="#" onclick="wissel();return false">andere rol kiezen</a></div>';
+  app.innerHTML = h;
+  zetWiel();
+  maakSleepbaar();
+}
+teken();
+</script>
+</body>
+</html>
