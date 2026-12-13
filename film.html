@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerstquest: welke film?</title>
+<style>
+  :root{--groen:#0f3d2e;--donker:#0a2a20;--rood:#c0392b;--goud:#e6c36a;--licht:#f7f3e8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--donker);color:var(--licht);min-height:100vh}
+  #app{max-width:600px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:1.7rem;margin:8px 0 4px;color:var(--goud);text-align:center}
+  p{line-height:1.5;margin:8px 0}
+  .sub{text-align:center;opacity:.8;margin-bottom:20px}
+  .kaart{background:var(--groen);border:1px solid rgba(230,195,106,.35);border-radius:14px;padding:16px;margin:14px 0}
+  .rol{display:inline-block;background:var(--rood);border-radius:999px;padding:3px 12px;font-size:.85rem;margin-bottom:8px}
+  button{font:inherit;font-weight:600;background:var(--goud);color:#2b2100;border:0;border-radius:10px;padding:14px 16px;cursor:pointer;width:100%;margin-top:10px}
+  button:disabled{opacity:.5}
+  button.stil{background:transparent;color:var(--licht);border:1px solid rgba(247,243,232,.4);font-weight:500}
+  button.fout{background:#5a1f1a;color:#ffb3a7;border:1px solid #ffb3a7}
+  button.speel{font-size:1.4rem;padding:20px}
+  .code{font-size:2.2rem;font-weight:800;letter-spacing:6px;color:var(--goud);text-align:center;background:var(--donker);border-radius:10px;padding:14px;margin-top:10px}
+  .melding{text-align:center;min-height:1.4em;margin-top:10px;color:#ffb3a7}
+  .wissel{margin-top:30px;text-align:center;font-size:.85rem;opacity:.7}
+  .wissel a{color:var(--licht)}
+
+  /* videokader: de YouTube-speler zit eronder, onze lagen erboven */
+  .kader{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin-top:12px}
+  .kader iframe,#speler{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .blokkeer{position:absolute;inset:0;z-index:2}                 /* tikken op de video doet niets */
+  .balk{position:absolute;left:0;right:0;top:0;height:22%;background:#000;z-index:3}  /* verbergt de titel */
+  .doek{position:absolute;inset:0;background:#000;z-index:4;display:flex;align-items:center;justify-content:center;
+        text-align:center;padding:16px;font-size:1.2rem;color:var(--goud);transition:opacity .3s}
+  .doek.weg{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* Instellingen. Vul de films zelf in; "juist" = plaats van de juiste film (0 = de eerste). */
+const FILM = {
+  youtubeId: 'QnTuFaM_E9I',
+  opties: [
+    'Film 1 (vul zelf in)',
+    'Film 2 (vul zelf in)',
+    'Film 3 (vul zelf in)',
+    'Film 4 (vul zelf in)'
+  ],
+  juist: 0,
+  code: '2604'
+};
+
+const app = document.getElementById('app');
+let rol = new URLSearchParams(location.search).get('wie');
+let fout = [], opgelost = false;
+let speler = null, klaar = false, bezig = false, gedaan = false, fouttekst = '', bewaker = null;
+
+/* ---------- YouTube ---------- */
+function laadYoutube() {
+  if (window.YT || document.getElementById('yt-api')) return;
+  const s = document.createElement('script');
+  s.id = 'yt-api'; s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = () => { fouttekst = 'YouTube kan niet geladen worden. Is er internet?'; tekenLauranne(); };
+  document.head.appendChild(s);
+}
+window.onYouTubeIframeAPIReady = maakSpeler;
+function maakSpeler() {
+  if (speler || !document.getElementById('speler')) return;
+  speler = new YT.Player('speler', {
+    videoId: FILM.youtubeId,
+    playerVars: { controls: 0, rel: 0, modestbranding: 1, playsinline: 1, disablekb: 1, fs: 0, iv_load_policy: 3 },
+    events: {
+      onReady: () => { klaar = true; tekenKnop(); },
+      onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING) { bezig = true; zetDoek(false); bewaak(); }
+        if (e.data === YT.PlayerState.ENDED) einde();
+        tekenKnop();
+      },
+      onError: e => {
+        fouttekst = (e.data === 101 || e.data === 150)
+          ? 'De eigenaar laat niet toe dat deze video ingebouwd wordt. Speel hem via de laptop af.'
+          : 'De video kan niet afgespeeld worden (fout ' + e.data + ').';
+        tekenLauranne();
+      }
+    }
+  });
+}
+/* stop net voor het einde, zodat YouTube geen aanbevolen video's (met titels) toont */
+function bewaak() {
+  clearInterval(bewaker);
+  bewaker = setInterval(() => {
+    if (!speler || !speler.getDuration) return;
+    const d = speler.getDuration();
+    if (d > 0 && speler.getCurrentTime() >= d - 0.7) einde();
+  }, 200);
+}
+function einde() {
+  clearInterval(bewaker);
+  if (speler && speler.pauseVideo) speler.pauseVideo();
+  bezig = false; gedaan = true;
+  zetDoek(true, '🎬 Einde!<br>Welke film is dit? Vertel het Olivier.');
+  tekenKnop();
+}
+function speel() {
+  if (!klaar) return;
+  gedaan = false;
+  zetDoek(true, 'Even geduld...');
+  speler.seekTo(0, true);
+  speler.playVideo();
+}
+function zetDoek(zichtbaar, tekst) {
+  const d = document.getElementById('doek');
+  if (!d) return;
+  if (tekst) d.innerHTML = tekst;
+  d.classList.toggle('weg', !zichtbaar);
+}
+function tekenKnop() {
+  const k = document.getElementById('knop');
+  if (!k) return;
+  k.disabled = !klaar || bezig;
+  k.textContent = !klaar ? 'Video laden...' : bezig ? '🎬 Kijken...' : gedaan ? '↻ Nog eens' : '▶ Speel af';
+}
+
+/* ---------- schermen ---------- */
+function kies(r) { rol = r; teken(); }
+function wissel() {
+  clearInterval(bewaker);
+  if (speler && speler.destroy) speler.destroy();
+  speler = null; klaar = bezig = gedaan = false; fouttekst = '';
+  rol = null; fout = []; opgelost = false; teken();
+}
+function antwoord(i) {
+  if (i === FILM.juist) opgelost = true;
+  else if (!fout.includes(i)) fout.push(i);
+  teken();
+}
+
+function tekenLauranne() {
+  app.innerHTML = '<h1>🎬 Jij ziet de film</h1><div class="kaart"><span class="rol">Lauranne</span>' +
+    '<p>Kijk naar het fragment en vertel Olivier wat je ziet. Zeg niet meteen de titel: hij moet kiezen!</p>' +
+    '<div class="kader"><div id="speler"></div><div class="blokkeer"></div><div class="balk"></div>' +
+    '<div class="doek" id="doek">Druk op play</div></div>' +
+    (fouttekst ? '<div class="melding">' + fouttekst + '</div>' : '') +
+    '<button class="speel" id="knop" onclick="speel()" disabled>Video laden...</button></div>' +
+    '<div class="wissel">Lauranne · <a href="#" onclick="wissel();return false">andere rol kiezen</a></div>';
+  speler = null; klaar = false;
+  if (window.YT && YT.Player) maakSpeler(); else laadYoutube();
+}
+
+function teken() {
+  if (rol === 'Lauranne') { tekenLauranne(); return; }
+  let h;
+  if (!rol) {
+    h = '<h1>🎬 Welke film?</h1><p class="sub">Scan allebei dezelfde code. Wie ben jij?</p>' +
+      '<button onclick="kies(\'Lauranne\')">Lauranne</button>' +
+      '<button onclick="kies(\'Olivier\')">Olivier</button>';
+  } else {
+    h = '<h1>🍿 Jij kiest de film</h1><div class="kaart"><span class="rol">Olivier</span>' +
+      '<p>Lauranne ziet een filmfragment. Vraag haar wat ze ziet en kies dan de juiste film.</p>';
+    if (opgelost) h += '<p>Juist! Jouw code:</p><div class="code">' + FILM.code + '</div>';
+    else h += FILM.opties.map((o, i) => '<button class="' + (fout.includes(i) ? 'fout' : 'stil') +
+        '" onclick="antwoord(' + i + ')">' + o + '</button>').join('') +
+        '<div class="melding">' + (fout.length ? 'Nee, dat is hem niet. Vraag nog wat meer.' : '') + '</div>';
+    h += '</div><div class="wissel">Olivier · <a href="#" onclick="wissel();return false">andere rol kiezen</a></div>';
+  }
+  app.innerHTML = h;
+}
+teken();
+</script>
+</body>
+</html>
