@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerstquest: negen stippen</title>
+<style>
+  :root{--groen:#0f3d2e;--donker:#0a2a20;--rood:#c0392b;--goud:#e6c36a;--licht:#f7f3e8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--donker);color:var(--licht);min-height:100vh}
+  #app{max-width:600px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:1.7rem;margin:8px 0 4px;color:var(--goud);text-align:center}
+  p{line-height:1.5;margin:8px 0}
+  .sub{text-align:center;opacity:.8;margin-bottom:20px}
+  .kaart{background:var(--groen);border:1px solid rgba(230,195,106,.35);border-radius:14px;padding:16px;margin:14px 0}
+  .rol{display:inline-block;background:var(--rood);border-radius:999px;padding:3px 12px;font-size:.85rem;margin-bottom:8px}
+  button{font:inherit;font-weight:600;background:var(--goud);color:#2b2100;border:0;border-radius:10px;padding:14px 16px;cursor:pointer;width:100%;margin-top:10px}
+  button.stil{background:transparent;color:var(--licht);border:1px solid rgba(247,243,232,.4);font-weight:500}
+  .rolkeuze small{display:block;font-weight:400;opacity:.75;font-size:.85rem}
+  .bord{background:#fbf7ec;border-radius:14px;margin-top:12px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .bord svg{display:block;width:100%;height:auto}
+  .rij{display:flex;gap:10px}
+  .status{text-align:center;font-weight:600;margin-top:10px;min-height:1.4em}
+  .status.fout{color:#ffb3a7}
+  .code{font-size:2.2rem;font-weight:800;letter-spacing:6px;color:var(--goud);text-align:center;background:var(--donker);border-radius:10px;padding:14px;margin-top:10px}
+  .hint{background:var(--donker);border-left:4px solid var(--goud);padding:10px 12px;border-radius:8px;margin-top:10px}
+  .wissel{margin-top:30px;text-align:center;font-size:.85rem;opacity:.7}
+  .wissel a{color:var(--licht)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* Instellingen */
+const STIP = {
+  lijnen: 4,
+  code: '6047',
+  tips: [
+    'De vier lijnen hangen aan elkaar: je tekent alles in één beweging, zonder je pen op te heffen.',
+    'Wie zegt dat je binnen het vierkant van de stippen moet blijven?',
+    'Begin in een hoek. Je eerste lijn gaat verder dan de laatste stip van die rij.'
+  ]
+};
+
+/* Bord: stippen op (0..2, 0..2). Je mag tikken van -2 tot 4, het rooster is onzichtbaar. */
+const MIN = -2, MAX = 4, SCHAAL = 50, RAND = 0.5;
+const BREED = (MAX - MIN + 2 * RAND) * SCHAAL;
+const STIPPEN = [];
+for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) STIPPEN.push([x, y]);
+
+const app = document.getElementById('app');
+let rol = new URLSearchParams(location.search).get('wie');
+let pad = [], gelukt = false, tipsOpen = 0;
+
+const px = v => (v - MIN + RAND) * SCHAAL;
+
+function opLijn(p, a, b) {
+  const [x, y] = p, [x1, y1] = a, [x2, y2] = b;
+  const kruis = (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1);
+  if (Math.abs(kruis) > 1e-6) return false;
+  return Math.min(x1, x2) - 1e-6 <= x && x <= Math.max(x1, x2) + 1e-6 &&
+         Math.min(y1, y2) - 1e-6 <= y && y <= Math.max(y1, y2) + 1e-6;
+}
+function geraakt() {
+  return STIPPEN.map(s => pad.some((p, i) => i > 0 && opLijn(s, pad[i - 1], p)));
+}
+
+function tik(e) {
+  if (gelukt || pad.length > STIP.lijnen) return;
+  const svg = document.getElementById('bordsvg');
+  const r = svg.getBoundingClientRect();
+  const fx = (e.clientX - r.left) / r.width * BREED, fy = (e.clientY - r.top) / r.height * BREED;
+  const x = Math.max(MIN, Math.min(MAX, Math.round(fx / SCHAAL + MIN - RAND)));
+  const y = Math.max(MIN, Math.min(MAX, Math.round(fy / SCHAAL + MIN - RAND)));
+  const laatste = pad[pad.length - 1];
+  if (laatste && laatste[0] === x && laatste[1] === y) return;
+  pad.push([x, y]);
+  if (pad.length === STIP.lijnen + 1 && geraakt().every(Boolean)) gelukt = true;
+  teken();
+}
+function terug() { if (!gelukt) { pad.pop(); teken(); } }
+function opnieuw() { pad = []; gelukt = false; teken(); }
+
+function bordSvg() {
+  const g = geraakt(), vol = pad.length === STIP.lijnen + 1;
+  let s = '<svg id="bordsvg" viewBox="0 0 ' + BREED + ' ' + BREED + '" onclick="tik(event)">';
+  /* lijnen */
+  if (pad.length > 1)
+    s += '<polyline points="' + pad.map(p => px(p[0]) + ',' + px(p[1])).join(' ') +
+      '" fill="none" stroke="' + (gelukt ? '#1f8a4c' : '#c0392b') + '" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>';
+  /* stippen */
+  STIPPEN.forEach((p, i) => {
+    const kleur = g[i] ? '#1f8a4c' : (vol ? '#c0392b' : '#1d1d1d');
+    s += '<circle cx="' + px(p[0]) + '" cy="' + px(p[1]) + '" r="13" fill="' + kleur + '"/>';
+  });
+  /* hoekpunten van het pad */
+  pad.forEach((p, i) => s += '<circle cx="' + px(p[0]) + '" cy="' + px(p[1]) + '" r="' + (i === 0 ? 9 : 6) +
+    '" fill="#e6c36a" stroke="#8a6d1f" stroke-width="2"/>');
+  return s + '</svg>';
+}
+
+function status() {
+  if (gelukt) return '<div class="status">Gelukt! Alle negen stippen met vier lijnen.</div><p>Jouw code:</p><div class="code">' + STIP.code + '</div>';
+  if (pad.length === 0) return '<div class="status">Tik waar je wil beginnen.</div>';
+  if (pad.length === STIP.lijnen + 1) {
+    const mis = geraakt().filter(x => !x).length;
+    return '<div class="status fout">Vier lijnen op, maar ' + mis + (mis === 1 ? ' stip' : ' stippen') + ' niet geraakt. Probeer opnieuw.</div>';
+  }
+  return '<div class="status">Lijn ' + pad.length + ' van ' + STIP.lijnen + ': tik waar de lijn moet eindigen.</div>';
+}
+
+function teken() {
+  let h;
+  if (!rol) {
+    h = '<h1>✏️ Negen stippen</h1><p class="sub">Wie ben jij?</p><div class="rolkeuze">' +
+      '<button onclick="rol=\'tekenaar\';teken()">Tekenaar<small>Je krijgt het tekenbord</small></button>' +
+      '<button onclick="rol=\'tipgever\';teken()">Tipgever<small>Je krijgt de tips</small></button></div>';
+  } else if (rol === 'tekenaar') {
+    h = '<h1>✏️ Verbind de stippen</h1><div class="kaart"><span class="rol">Tekenaar</span>' +
+      '<p>Verbind alle <b>negen stippen</b> met <b>vier rechte lijnen</b>, zonder je pen op te heffen. Tik een beginpunt, en daarna telkens het eindpunt van de volgende lijn.</p>' +
+      '<div class="bord">' + bordSvg() + '</div>' + status();
+    if (!gelukt) h += '<div class="rij"><button class="stil" onclick="terug()">↶ Laatste weg</button><button class="stil" onclick="opnieuw()">Opnieuw</button></div>';
+    h += '</div>';
+  } else {
+    h = '<h1>💡 Jij hebt de tips</h1><div class="kaart"><span class="rol">Tipgever</span>' +
+      '<p>De tekenaar moet negen stippen verbinden met vier rechte lijnen. Jij hebt drie tips, van klein naar groot. Geef ze pas als het echt niet lukt.</p>';
+    for (let t = 0; t < tipsOpen; t++) h += '<div class="hint">💡 Tip ' + (t + 1) + ': ' + STIP.tips[t] + '</div>';
+    if (tipsOpen < STIP.tips.length)
+      h += '<button onclick="tipsOpen++;teken()">Toon tip ' + (tipsOpen + 1) + ' (kost één kerstliedje)</button>';
+    h += '</div>';
+  }
+  if (rol) h += '<div class="wissel"><a href="#" onclick="rol=null;pad=[];gelukt=false;tipsOpen=0;teken();return false">andere rol kiezen</a></div>';
+  app.innerHTML = h;
+}
+teken();
+</script>
+</body>
+</html>
