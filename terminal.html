@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KQ-TERMINAL // OPERATIE KERSTSTER</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{--g:#39ff6a;--g2:#1fbf48;--gd:#0b3d1a;--bg:#020804;--rood:#ff3b3b;--geel:#e6ff5a}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--g);font-family:"Share Tech Mono",Consolas,"Courier New",monospace;overflow:hidden}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+  .scherm{display:grid;grid-template-rows:auto 1fr auto;height:100vh;padding:10px;gap:10px}
+
+  /* kopbalk */
+  .kop{display:flex;align-items:center;gap:18px;border:2px solid var(--g);background:var(--g);color:#001a07;padding:6px 14px;font-size:1.1rem}
+  .kop b{font-size:1.35rem;letter-spacing:2px}
+  .kop .rechts{margin-left:auto;display:flex;gap:18px}
+  .knipper{animation:knip 1s steps(2) infinite}
+  @keyframes knip{50%{opacity:0}}
+
+  /* hoofdindeling */
+  .midden{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:10px;min-height:0}
+  .paneel{border:2px solid var(--g);display:flex;flex-direction:column;min-height:0;background:rgba(10,40,18,.25);box-shadow:0 0 18px rgba(57,255,106,.12) inset}
+  .titel{background:var(--g);color:#001a07;padding:4px 10px;display:flex;justify-content:space-between;font-size:1rem;letter-spacing:1px}
+  .titel span:last-child{opacity:.7}
+  .inhoud{padding:10px;min-height:0;flex:1}
+
+  /* dossiers 3x3 */
+  .rooster{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:10px;height:100%}
+  .dossier{border:1px solid var(--g2);padding:10px;display:flex;flex-direction:column;gap:6px;position:relative;background:rgba(0,0,0,.35);min-height:0}
+  .dossier .nr{font-size:.85rem;opacity:.7}
+  .dossier .naam{font-size:1.15rem;letter-spacing:1px}
+  .dossier input{width:100%;background:#000;border:1px solid var(--g2);color:var(--g);font:inherit;font-size:1.2rem;padding:6px 8px;letter-spacing:3px;text-transform:uppercase;outline:none}
+  .dossier input:focus{border-color:var(--g);box-shadow:0 0 10px rgba(57,255,106,.5)}
+  .dossier button{background:transparent;border:1px solid var(--g);color:var(--g);font:inherit;padding:5px;cursor:pointer;letter-spacing:2px}
+  .dossier button:hover{background:var(--g);color:#001a07}
+  .dossier .melding{font-size:.85rem;min-height:1.1em}
+  .dossier.fout{animation:schud .4s}
+  .dossier.fout .melding{color:var(--rood)}
+  @keyframes schud{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+  .dossier.open{border-color:var(--g);background:rgba(57,255,106,.08)}
+  .fragment{font-size:3rem;letter-spacing:12px;text-align:center;margin-top:auto;margin-bottom:auto;text-shadow:0 0 12px var(--g)}
+  .stempel{position:absolute;top:8px;right:8px;font-size:.75rem;border:1px solid var(--g);padding:1px 6px}
+
+  /* rechterkolom */
+  .rechterkolom{display:grid;grid-template-rows:1.1fr 1fr .8fr;gap:10px;min-height:0}
+  canvas{display:block;width:100%;height:100%}
+  .log{font-size:.9rem;line-height:1.45;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+  .log .rood{color:var(--rood)}
+  .log .geel{color:var(--geel)}
+
+  /* onderbalk */
+  .voet{display:flex;align-items:center;gap:14px;border:2px solid var(--g);padding:6px 12px}
+  .balk{flex:1;height:14px;border:1px solid var(--g);position:relative}
+  .balk div{position:absolute;inset:0;width:0;background:var(--g);transition:width .8s}
+  .voet .knop{border:1px solid var(--g);padding:2px 10px;cursor:pointer}
+
+  /* opstart en finale */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:40;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:30px}
+  .overlay pre{font:inherit;font-size:1.2rem;text-align:left;white-space:pre-wrap;max-width:900px}
+  .overlay h2{font-size:2.4rem;letter-spacing:4px;margin:10px 0;text-shadow:0 0 14px var(--g)}
+  .overlay p{font-size:1.2rem;max-width:760px;line-height:1.5}
+  .overlay .start{margin-top:24px;border:2px solid var(--g);padding:10px 26px;font-size:1.3rem;cursor:pointer;letter-spacing:3px}
+  .overlay .start:hover{background:var(--g);color:#001a07}
+  .verborgen{display:none}
+</style>
+</head>
+<body>
+<div class="scherm">
+  <div class="kop">
+    <b>KQ-TERMINAL</b><span>// OPERATIE KERSTSTER</span>
+    <div class="rechts"><span>VERBINDING: <span class="knipper">●</span> BEVEILIGD</span><span id="klok">00:00:00</span></div>
+  </div>
+
+  <div class="midden">
+    <div class="paneel">
+      <div class="titel"><span>DOSSIERS // VOER DE CODES IN</span><span id="teller">0/9 ONTSLEUTELD</span></div>
+      <div class="inhoud"><div class="rooster" id="rooster"></div></div>
+    </div>
+    <div class="rechterkolom">
+      <div class="paneel"><div class="titel"><span>NETWERK // AGENTEN</span><span>LIVE</span></div><div class="inhoud"><canvas id="netwerk"></canvas></div></div>
+      <div class="paneel"><div class="titel"><span>LOGBOEK</span><span>SYS</span></div><div class="inhoud"><div class="log" id="log"></div></div></div>
+      <div class="paneel"><div class="titel"><span>SIGNAAL // KANAAL 24-12</span><span id="hz">0 Hz</span></div><div class="inhoud"><canvas id="signaal"></canvas></div></div>
+    </div>
+  </div>
+
+  <div class="voet">
+    <span>FRAGMENTEN</span><div class="balk"><div id="voortgang"></div></div>
+    <span id="procent">0%</span>
+    <span class="knop" id="geluid" title="Geluid aan of uit">GELUID: AAN</span>
+  </div>
+</div>
+
+<div class="overlay" id="opstart">
+  <pre id="opstarttekst"></pre>
+  <div class="start verborgen" id="startknop">[ START OPERATIE ]</div>
+</div>
+
+<div class="overlay verborgen" id="finale">
+  <h2>ALLE FRAGMENTEN ONTVANGEN</h2>
+  <p>Negen fragmenten liggen in het dossier. Maar opgelet, agenten: een dubbelagent heeft vier valse codes tussen de echte gestoken. Slechts vijf fragmenten openen de sloten.</p>
+  <p>Wacht op de laatste opdracht om de echte vijf te vinden.</p>
+  <div class="start" onclick="document.getElementById('finale').classList.add('verborgen')">[ TERUG NAAR HET DOSSIER ]</div>
+</div>
+
+<script>
+/* ==================================================================
+   INSTELLINGEN
+   code     = wat ze op de gsm vinden en hier intikken
+   fragment = wat de terminal dan toont (3 cijfers, eventueel een slotcode)
+   ================================================================== */
+const MISSIES = [
+  { naam: 'DRAAISCHIJF',   code: '8153', fragment: '417' },
+  { naam: 'KERSTLIED',     code: '3618', fragment: '205' },
+  { naam: 'FILM',          code: '2604', fragment: '963' },
+  { naam: 'CIJFERCODE',    code: '042',  fragment: '138' },
+  { naam: 'ZOEK DE FOUT',  code: '5291', fragment: '572' },
+  { naam: 'TEKEN DE BOOM', code: '3852', fragment: '846' },
+  { naam: 'MISSIE 7',      code: '0007', fragment: '391' },
+  { naam: 'MISSIE 8',      code: '0008', fragment: '650' },
+  { naam: 'MISSIE 9',      code: '0009', fragment: '724' }
+];
+
+const OPSLAG = 'kq_terminal_v1';
+let open = [];
+try { open = JSON.parse(localStorage.getItem(OPSLAG) || '[]'); } catch (e) {}
+if (new URLSearchParams(location.search).has('reset')) { open = []; bewaar(); }
+function bewaar() { try { localStorage.setItem(OPSLAG, JSON.stringify(open)); } catch (e) {} }
+const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/* ---------- geluid ---------- */
+let geluidAan = true, audio = null;
+function piep(freq, duur, type) {
+  if (!geluidAan) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type || 'square'; o.frequency.value = freq;
+    g.gain.setValueAtTime(.06, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, audio.currentTime + duur);
+    o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + duur);
+  } catch (e) {}
+}
+document.getElementById('geluid').onclick = function () {
+  geluidAan = !geluidAan; this.textContent = 'GELUID: ' + (geluidAan ? 'AAN' : 'UIT');
+};
+
+/* ---------- logboek ---------- */
+const logEl = document.getElementById('log');
+function log(tekst, klasse) {
+  const t = new Date().toTimeString().slice(0, 8);
+  const r = document.createElement('div');
+  if (klasse) r.className = klasse;
+  r.textContent = '[' + t + '] ' + tekst;
+  logEl.appendChild(r);
+  while (logEl.children.length > 40) logEl.removeChild(logEl.firstChild);
+}
+const RUIS = ['Pakket ontvangen van knooppunt ', 'Handdruk OK met agent ', 'Sleutel geroteerd: ', 'Ping satelliet NOORDPOOL-', 'Rendierpositie bijgewerkt: sector ', 'Firewall controle ', 'Sneeuwfilter actief op kanaal '];
+setInterval(() => {
+  const r = RUIS[Math.floor(Math.random() * RUIS.length)];
+  log(r + Math.random().toString(16).slice(2, 6).toUpperCase());
+}, 2600);
+
+/* ---------- dossiers ---------- */
+const rooster = document.getElementById('rooster');
+function tekenDossiers() {
+  rooster.innerHTML = '';
+  MISSIES.forEach((m, i) => {
+    const d = document.createElement('div');
+    d.className = 'dossier' + (open.includes(i) ? ' open' : '');
+    d.id = 'dossier' + i;
+    const nr = 'DOSSIER 0' + (i + 1);
+    if (open.includes(i)) {
+      d.innerHTML = '<div class="nr">' + nr + '</div><div class="naam">' + m.naam + '</div>' +
+        '<div class="stempel">ONTSLEUTELD</div><div class="fragment">' + m.fragment + '</div>';
+    } else {
+      d.innerHTML = '<div class="nr">' + nr + ' // VERGRENDELD</div><div class="naam">' + m.naam + '</div>' +
+        '<input id="in' + i + '" autocomplete="off" spellcheck="false" placeholder="_ _ _ _">' +
+        '<button onclick="controleer(' + i + ')">[ ONTSLEUTEL ]</button><div class="melding" id="m' + i + '"></div>';
+    }
+    rooster.appendChild(d);
+    const inp = d.querySelector('input');
+    if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') controleer(i); });
+  });
+  const n = open.length;
+  document.getElementById('teller').textContent = n + '/9 ONTSLEUTELD';
+  document.getElementById('voortgang').style.width = (n / 9 * 100) + '%';
+  document.getElementById('procent').textContent = Math.round(n / 9 * 100) + '%';
+}
+
+function controleer(i) {
+  const m = MISSIES[i], inp = document.getElementById('in' + i), d = document.getElementById('dossier' + i);
+  const waarde = norm(inp.value);
+  if (!waarde) return;
+  if (waarde === norm(m.code)) {
+    open.push(i); bewaar();
+    log('Dossier 0' + (i + 1) + ' (' + m.naam + ') ontsleuteld. Fragment vrijgegeven.', 'geel');
+    piep(660, .12); setTimeout(() => piep(990, .25), 130);
+    onthul(i);
+  } else {
+    d.classList.remove('fout'); void d.offsetWidth; d.classList.add('fout');
+    document.getElementById('m' + i).textContent = '!! TOEGANG GEWEIGERD';
+    log('Ongeldige code voor dossier 0' + (i + 1) + ': ' + waarde, 'rood');
+    piep(140, .35, 'sawtooth');
+    inp.select();
+  }
+}
+
+/* fragment verschijnt met een "ontcijfer"-effect */
+function onthul(i) {
+  const m = MISSIES[i], d = document.getElementById('dossier' + i);
+  d.className = 'dossier open';
+  d.innerHTML = '<div class="nr">DOSSIER 0' + (i + 1) + '</div><div class="naam">' + m.naam + '</div>' +
+    '<div class="stempel">ONTSLEUTELD</div><div class="fragment" id="f' + i + '">###</div>';
+  const f = document.getElementById('f' + i);
+  let stap = 0;
+  const t = setInterval(() => {
+    stap++;
+    f.textContent = m.fragment.split('').map((c, k) => stap > 8 + k * 5 ? c : Math.floor(Math.random() * 10)).join('');
+    if (stap % 3 === 0) piep(1200 + Math.random() * 600, .03);
+    if (stap > 8 + 3 * 5) { clearInterval(t); f.textContent = m.fragment; na(); }
+  }, 60);
+  function na() {
+    const n = open.length;
+    document.getElementById('teller').textContent = n + '/9 ONTSLEUTELD';
+    document.getElementById('voortgang').style.width = (n / 9 * 100) + '%';
+    document.getElementById('procent').textContent = Math.round(n / 9 * 100) + '%';
+    if (n === 9) setTimeout(() => {
+      log('ALLE FRAGMENTEN BINNEN. Waarschuwing: dubbelagent gedetecteerd.', 'rood');
+      piep(440, .2); setTimeout(() => piep(330, .2), 220); setTimeout(() => piep(220, .5), 440);
+      document.getElementById('finale').classList.remove('verborgen');
+    }, 900);
+  }
+}
+
+/* ---------- klok ---------- */
+setInterval(() => document.getElementById('klok').textContent = new Date().toTimeString().slice(0, 8), 1000);
+
+/* ---------- netwerk-animatie ---------- */
+function maakCanvas(id) {
+  const c = document.getElementById(id), ctx = c.getContext('2d');
+  function maat() { const r = c.getBoundingClientRect(); c.width = r.width * devicePixelRatio; c.height = r.height * devicePixelRatio; }
+  maat(); addEventListener('resize', maat);
+  return [c, ctx];
+}
+const [nc, nx] = maakCanvas('netwerk');
+const knopen = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), vx: (Math.random() - .5) * .0015, vy: (Math.random() - .5) * .0015 }));
+function netwerk() {
+  const w = nc.width, h = nc.height;
+  nx.clearRect(0, 0, w, h);
+  knopen.forEach(k => { k.x += k.vx; k.y += k.vy; if (k.x < 0 || k.x > 1) k.vx *= -1; if (k.y < 0 || k.y > 1) k.vy *= -1; });
+  nx.lineWidth = 1 * devicePixelRatio;
+  for (let a = 0; a < knopen.length; a++) for (let b = a + 1; b < knopen.length; b++) {
+    const dx = (knopen[a].x - knopen[b].x) * w, dy = (knopen[a].y - knopen[b].y) * h, d = Math.hypot(dx, dy);
+    if (d < w * .22) { nx.strokeStyle = 'rgba(57,255,106,' + (1 - d / (w * .22)) * .7 + ')'; nx.beginPath(); nx.moveTo(knopen[a].x * w, knopen[a].y * h); nx.lineTo(knopen[b].x * w, knopen[b].y * h); nx.stroke(); }
+  }
+  nx.fillStyle = '#39ff6a';
+  knopen.forEach(k => { nx.beginPath(); nx.arc(k.x * w, k.y * h, 2.6 * devicePixelRatio, 0, 7); nx.fill(); });
+  requestAnimationFrame(netwerk);
+}
+netwerk();
+
+/* ---------- signaal-animatie ---------- */
+const [sc, sx] = maakCanvas('signaal');
+let fase = 0;
+function signaal() {
+  const w = sc.width, h = sc.height;
+  sx.clearRect(0, 0, w, h);
+  sx.strokeStyle = 'rgba(57,255,106,.18)'; sx.lineWidth = 1;
+  for (let x = 0; x < w; x += w / 10) { sx.beginPath(); sx.moveTo(x, 0); sx.lineTo(x, h); sx.stroke(); }
+  for (let y = 0; y < h; y += h / 4) { sx.beginPath(); sx.moveTo(0, y); sx.lineTo(w, y); sx.stroke(); }
+  sx.strokeStyle = '#39ff6a'; sx.lineWidth = 2.5 * devicePixelRatio; sx.shadowColor = '#39ff6a'; sx.shadowBlur = 8;
+  sx.beginPath();
+  for (let x = 0; x <= w; x += 3) {
+    const t = x / w * 14 + fase;
+    const y = h / 2 + Math.sin(t) * h * .28 * Math.sin(t * .23 + fase * .3) + Math.sin(t * 3.1) * h * .08;
+    x ? sx.lineTo(x, y) : sx.moveTo(x, y);
+  }
+  sx.stroke(); sx.shadowBlur = 0;
+  fase += .05;
+  document.getElementById('hz').textContent = (2412 + Math.round(Math.sin(fase) * 40)) + ' Hz';
+  requestAnimationFrame(signaal);
+}
+signaal();
+
+/* ---------- opstartsequentie ---------- */
+const OPSTART = [
+  '> KQ-TERMINAL v24.12 wordt opgestart...',
+  '> Beveiligde verbinding met hoofdkwartier NOORDPOOL ........ OK',
+  '> Agenten gedetecteerd: ELIAS · CAMIE · MATHIS ............. OK',
+  '> Dossiers geladen: 9 ...................................... OK',
+  '',
+  '> OPDRACHT: Operatie Kerstster.',
+  '> Negen dossiers zijn vergrendeld. Elke missie levert een code op.',
+  '> Voer de codes hier in om de fragmenten vrij te geven.',
+  '',
+  '> Veel succes, agenten.'
+];
+function opstart() {
+  const el = document.getElementById('opstarttekst');
+  if (open.length) {   /* al bezig: opstart overslaan */
+    document.getElementById('opstart').classList.add('verborgen');
+    log('Sessie hervat. ' + open.length + '/9 dossiers ontsleuteld.', 'geel'); return;
+  }
+  let r = 0, k = 0;
+  const t = setInterval(() => {
+    if (r >= OPSTART.length) { clearInterval(t); document.getElementById('startknop').classList.remove('verborgen'); return; }
+    const regel = OPSTART[r];
+    if (k <= regel.length) { el.textContent = OPSTART.slice(0, r).join('\n') + (r ? '\n' : '') + regel.slice(0, k) + '█'; k++; if (k % 2) piep(1800, .01); }
+    else { r++; k = 0; }
+  }, 22);
+}
+document.getElementById('startknop').onclick = () => {
+  piep(520, .15); document.getElementById('opstart').classList.add('verborgen');
+  log('Operatie Kerstster gestart.', 'geel');
+  const eerste = document.querySelector('.dossier input'); if (eerste) eerste.focus();
+};
+
+tekenDossiers();
+opstart();
+log('Systeem gereed.');
+</script>
+</body>
+</html>
