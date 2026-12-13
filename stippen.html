@@ -42,8 +42,8 @@ const STIP = {
   ]
 };
 
-/* Bord: stippen op (0..2, 0..2). Je mag tikken van -2 tot 4, het rooster is onzichtbaar. */
-const MIN = -2, MAX = 4, SCHAAL = 50, RAND = 0.5;
+/* Bord: stippen op (0..2, 0..2). Je mag tikken van -1 tot 3: de lichtgrijze hulppuntjes tonen waar. */
+const MIN = -1, MAX = 3, SCHAAL = 50, RAND = 0.5;
 const BREED = (MAX - MIN + 2 * RAND) * SCHAAL;
 const STIPPEN = [];
 for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) STIPPEN.push([x, y]);
@@ -84,6 +84,10 @@ function opnieuw() { pad = []; gelukt = false; teken(); }
 function bordSvg() {
   const g = geraakt(), vol = pad.length === STIP.lijnen + 1;
   let s = '<svg id="bordsvg" viewBox="0 0 ' + BREED + ' ' + BREED + '" onclick="tik(event)">';
+  /* lichtgrijze hulppuntjes rond de stippen */
+  for (let y = MIN; y <= MAX; y++) for (let x = MIN; x <= MAX; x++)
+    if (!(x >= 0 && x <= 2 && y >= 0 && y <= 2))
+      s += '<circle cx="' + px(x) + '" cy="' + px(y) + '" r="5" fill="#cfc6b2"/>';
   /* lijnen */
   if (pad.length > 1)
     s += '<polyline points="' + pad.map(p => px(p[0]) + ',' + px(p[1])).join(' ') +
@@ -117,7 +121,7 @@ function teken() {
       '<button onclick="rol=\'tipgever\';teken()">Tipgever<small>Je krijgt de tips</small></button></div>';
   } else if (rol === 'tekenaar') {
     h = '<h1>✏️ Verbind de stippen</h1><div class="kaart"><span class="rol">Tekenaar</span>' +
-      '<p>Verbind alle <b>negen stippen</b> met <b>vier rechte lijnen</b>, zonder je pen op te heffen. Tik een beginpunt, en daarna telkens het eindpunt van de volgende lijn.</p>' +
+      '<p>Verbind alle <b>negen stippen</b> met <b>vier rechte lijnen</b>, zonder je pen op te heffen. Tik een beginpunt, en daarna telkens het eindpunt van de volgende lijn. Je mag op de stippen tikken, maar ook op de grijze puntjes.</p>' +
       '<div class="bord">' + bordSvg() + '</div>' + status();
     if (!gelukt) h += '<div class="rij"><button class="stil" onclick="terug()">↶ Laatste weg</button><button class="stil" onclick="opnieuw()">Opnieuw</button></div>';
     h += '</div>';
