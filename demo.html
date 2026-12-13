@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerstquest demo</title>
+<style>
+  :root{--groen:#0f3d2e;--donker:#0a2a20;--rood:#c0392b;--goud:#e6c36a;--licht:#f7f3e8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--donker);color:var(--licht);min-height:100vh}
+  #app{max-width:600px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:1.7rem;margin:8px 0 4px;color:var(--goud);text-align:center}
+  p{line-height:1.5;margin:8px 0}
+  .sub{text-align:center;opacity:.8;margin-bottom:20px}
+  .kaart{background:var(--groen);border:1px solid rgba(230,195,106,.35);border-radius:14px;padding:16px;margin:14px 0}
+  .rol{display:inline-block;background:var(--rood);border-radius:999px;padding:3px 12px;font-size:.85rem;margin-bottom:8px}
+  button{font:inherit;font-weight:600;background:var(--goud);color:#2b2100;border:0;border-radius:10px;padding:14px 16px;cursor:pointer;width:100%;margin-top:10px}
+  button.stil{background:transparent;color:var(--licht);border:1px solid rgba(247,243,232,.4);font-weight:500}
+  button.fout{background:#5a1f1a;color:#ffb3a7;border:1px solid #ffb3a7}
+  img{display:block;width:100%;border-radius:12px;margin-top:10px}
+  .code{font-size:2.2rem;font-weight:800;letter-spacing:6px;color:var(--goud);text-align:center;background:var(--donker);border-radius:10px;padding:14px;margin-top:10px}
+  .melding{text-align:center;min-height:1.4em;margin-top:10px;color:#ffb3a7}
+  .wissel{margin-top:30px;text-align:center;font-size:.85rem;opacity:.7}
+  .wissel a{color:var(--licht)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* Demo: twee gsm's, één opdracht. Pas hier de foto, vraag, opties en code aan. */
+const DEMO = {
+  foto: 'fotos/2.jpg',
+  vraag: 'Op welke beroemde straat lopen we hier?',
+  opties: ['Hollywood Boulevard', 'Ocean Drive', 'Las Vegas Strip', 'Duval Street'],
+  juist: 1,
+  code: '4729'
+};
+
+const app = document.getElementById('app');
+let rol = new URLSearchParams(location.search).get('wie');
+let fout = [], opgelost = false;
+
+function kies(r) { rol = r; teken(); }
+function antwoord(i) {
+  if (i === DEMO.juist) opgelost = true;
+  else if (!fout.includes(i)) fout.push(i);
+  teken();
+}
+function wissel() { rol = null; fout = []; opgelost = false; teken(); }
+
+function teken() {
+  let h;
+  if (!rol) {
+    h = '<h1>🎄 Kerstquest demo</h1><p class="sub">Scan allebei dezelfde code. Wie ben jij?</p>' +
+      '<button onclick="kies(\'Lauranne\')">Lauranne</button>' +
+      '<button onclick="kies(\'Olivier\')">Olivier</button>';
+  } else if (rol === 'Lauranne') {
+    h = '<h1>👁️ Jij ziet de foto</h1><div class="kaart"><span class="rol">Lauranne</span>' +
+      '<p>Toon je scherm aan niemand. Beschrijf aan Olivier wat je ziet, zonder de naam van de plek te zeggen. Hij heeft de vraag.</p>' +
+      '<img src="' + DEMO.foto + '" alt="Foto"></div>';
+  } else {
+    h = '<h1>🤔 Jij kiest</h1><div class="kaart"><span class="rol">Olivier</span>' +
+      '<p>Lauranne ziet een foto. Stel haar vragen en kies dan het juiste antwoord.</p>' +
+      '<p><b>' + DEMO.vraag + '</b></p>';
+    if (opgelost) {
+      h += '<p>Juist! Jouw code:</p><div class="code">' + DEMO.code + '</div>';
+    } else {
+      h += DEMO.opties.map((o, i) => '<button class="' + (fout.includes(i) ? 'fout' : 'stil') +
+        '" onclick="antwoord(' + i + ')">' + o + '</button>').join('') +
+        '<div class="melding">' + (fout.length ? 'Nee, dat is het niet. Vraag nog wat meer.' : '') + '</div>';
+    }
+    h += '</div>';
+  }
+  if (rol) h += '<div class="wissel">' + rol + ' · <a href="#" onclick="wissel();return false">andere rol kiezen</a></div>';
+  app.innerHTML = h;
+}
+teken();
+</script>
+</body>
+</html>
