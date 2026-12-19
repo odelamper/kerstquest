@@ -61,10 +61,10 @@
 
   /* opstart en finale */
   .overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:40;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:30px}
-  .overlay pre{font:inherit;font-size:1.2rem;text-align:left;white-space:pre-wrap;max-width:900px}
+  .overlay pre{font:inherit;font-size:1.75rem;line-height:1.45;text-align:left;white-space:pre-wrap;max-width:1300px}
   .overlay h2{font-size:2.4rem;letter-spacing:4px;margin:10px 0;text-shadow:0 0 14px var(--g)}
   .overlay p{font-size:1.2rem;max-width:760px;line-height:1.5}
-  .overlay .start{margin-top:24px;border:2px solid var(--g);padding:10px 26px;font-size:1.3rem;cursor:pointer;letter-spacing:3px}
+  .overlay .start{margin-top:28px;border:2px solid var(--g);padding:14px 34px;font-size:1.7rem;cursor:pointer;letter-spacing:4px}
   .overlay .start:hover{background:var(--g);color:#001a07}
   .verborgen{display:none}
   .dossier .groot{position:absolute;right:10px;bottom:4px;font-size:3.4rem;opacity:.16;line-height:1}
@@ -157,11 +157,10 @@ const MISSIES = [
 const FINALE = { code: '62938' };
 
 const OPSLAG = 'kq_terminal_v1';
-let open = [], ontmaskerd = false;
+let open = [], ontmaskerd = false, bestandHandle = null, laatstOpgeslagen = null;
 try { const o = JSON.parse(localStorage.getItem(OPSLAG) || '{}'); open = o.open || []; ontmaskerd = !!o.ontmaskerd; } catch (e) {}
 if (new URLSearchParams(location.search).has('reset')) { open = []; ontmaskerd = false; bewaar(); }
 /* Opslaan: altijd in de browser (localStorage, overleeft herstarten), en optioneel ook in een bestand op de laptop. */
-let bestandHandle = null, laatstOpgeslagen = null;
 function stand() { return { spel: 'kerstquest-terminal', open: open, ontmaskerd: ontmaskerd, tijd: new Date().toISOString() }; }
 function bewaar() {
   const s = stand();
@@ -267,13 +266,44 @@ const GRAP = [
   'Rendier RUDOLF meldt zich ziek. Agent NARA biedt zich aan als vervanger.',
   'Agent PLUME heeft het verlanglijstje bekeken. Gewenst: tonijn.',
   'Agent LOIC staat paraat. Of zit. In elk geval dicht bij de snacks.',
-  'Agent MATHIS: chipsvoorraad -1. Opnieuw.'
+  'Agent MATHIS: chipsvoorraad -1. Opnieuw.',
+  'Agent NARA heeft het kerstpapier gevonden. Het kerstpapier heeft het niet overleefd.',
+  'Agent PLUME is op het toetsenbord gaan liggen. Codes ingevoerd: ffffffffffff.',
+  'Agent MATHIS beweert dat chips groenten zijn. Want aardappel. Discussie loopt.',
+  'Agent ELIAS heeft een theorie. Agent CAMIE heeft een betere.',
+  'Agent CAMIE heeft het antwoord al gevonden, maar wacht beleefd tot de anderen het ook zien.',
+  'Agent LOIC vraagt of er na de missie nog dessert is. Hoofdkwartier bevestigt.',
+  'Agent NARA is in slaap gevallen tijdens de bewaking. Snurken gedetecteerd.',
+  'Agent PLUME kijkt al tien minuten naar een muur. Er is daar niets. Of toch?',
+  'Kerstman meldt: verlanglijstje van NARA bevat 14 tennisballen en 1 worst.',
+  'Agent PLUME heeft een vogel gezien door het raam. Missie tijdelijk onderbroken.',
+  'Agent ELIAS zegt: "Dit is makkelijk." Vijf minuten later: stilte.',
+  'Agent MATHIS is gezien bij de kast. Kastdeur stond open. Toeval?',
+  'Agent NARA heeft de kerstboom besnuffeld. Hoofdkwartier hoopt dat het bij snuffelen blijft.',
+  'Hoofdkwartier vraagt: wie heeft de afstandsbediening? Alle verdachten ontkennen.',
+  'Agent LOIC heeft een geheime snoepvoorraad. Locatie: geheim. Inhoud: bijna op.',
+  'Agent CAMIE heeft het hele dossier op kleur gesorteerd. Efficiëntie: 200%.',
+  'Agent PLUME heeft een pakje opengekrabd. Het was niet voor haar.',
+  'Agent NARA vraagt of de pannenkoeken al klaar zijn.',
+  'Agent PLUME heeft beslist dat de laptop een verwarmingskussen is.',
+  'Satelliet ziet iets bewegen onder de zetel. Het is PLUME. Of een kerstbal. Of allebei.',
+  'Rendierenvakbond dreigt met staking. Agent NARA trekt de slee als het moet.',
+  'Agent ELIAS en agent MATHIS hebben ruzie over de laatste chips. Agent LOIC eet ze op.',
+  'Agent CAMIE vraagt waarom het hoofdkwartier zo veel berichten stuurt. Goede vraag.',
+  'Wifi traag in sector woonkamer. Oorzaak: vier agenten op YouTube.',
+  'Agent NARA kwispelt zo hard dat de kerstboom wiebelt. Alarmfase geel.',
+  'Agent PLUME heeft een kerstbal naar beneden getikt. Opnieuw. Met opzet.',
+  'Hoofdkwartier bevestigt: niemand weet waar de schaar is.',
+  'Agent LOIC heeft een plan. Het plan heet: eerst eten.',
+  'Agent MATHIS zoekt nog altijd de chips. Tip: kijk bij agent LOIC.',
+  'Mama en papa melden: de agenten doen het uitstekend. Bijna.'
 ];
-let grapStapel = [];
+let vorigeGrap = -1;
 setInterval(() => {
-  if (Math.random() < 0.35) {      /* ongeveer een op drie berichten is een grapje */
-    if (!grapStapel.length) grapStapel = GRAP.slice().sort(() => Math.random() - .5);
-    log(grapStapel.pop(), 'geel');
+  if (Math.random() < 0.4) {      /* ongeveer twee op vijf berichten is een grapje; herhalen mag */
+    let k; do { k = Math.floor(Math.random() * GRAP.length); } while (k === vorigeGrap && GRAP.length > 1);
+    vorigeGrap = k;
+    log(GRAP[k], 'geel');
   } else {
     const r = RUIS[Math.floor(Math.random() * RUIS.length)];
     log(r + Math.random().toString(16).slice(2, 6).toUpperCase());
@@ -448,9 +478,11 @@ signaal();
 /* ---------- opstartsequentie ---------- */
 const OPSTART = [
   '> KQ-TERMINAL v24.12 wordt opgestart...',
-  '> Beveiligde verbinding met hoofdkwartier NOORDPOOL ........ OK',
-  '> Agenten gedetecteerd: ELIAS · CAMIE · MATHIS · LOIC ...... OK',
-  '> Dossiers geladen: 9 ...................................... OK',
+  '> Beveiligde verbinding met hoofdkwartier NOORDPOOL ..... OK',
+  '> Agenten: ELIAS · CAMIE · MATHIS · LOIC ................ OK',
+  '> Speurhond NARA: neus gekalibreerd, staart actief ...... OK',
+  '> Observatiekat PLUME: houdt alles in de gaten .......... SLAAPT',
+  '> Dossiers geladen: 9 ................................... OK',
   '',
   '> OPDRACHT: Operatie Kerstster.',
   '> Negen dossiers zijn vergrendeld. Elke missie levert een code op.',
