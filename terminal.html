@@ -144,7 +144,7 @@ const MISSIES = [
   { naam: 'ZOEK DE FOUT',  code: '5291', fragment: '572' },
   { naam: 'TEKEN DE BOOM', code: '3852', fragment: '846' },
   { naam: 'KERSTHITS',     code: '7419', fragment: '391', fout: '!! VOLGORDE NOG NIET CORRECT. PROBEER OPNIEUW.' },
-  { naam: 'GEHEIM RECEPT', code: ['PANNENKOEKEN', 'PANNENKOEK'], fragment: '650', invoer: 'GERECHT', fout: '!! DAT GERECHT KLOPT NIET. PROBEER OPNIEUW.' },
+  { naam: 'GEHEIM RECEPT', code: ['PANNENKOEKEN'], patroon: /^PANN?E?N?KOEK(EN|E|JES|SKES|S)?$/, fragment: '650', invoer: 'GERECHT', fout: '!! DAT GERECHT KLOPT NIET. PROBEER OPNIEUW.' },
   { naam: 'MISSIE 9',      code: '0009', fragment: '724' }
 ];
 
@@ -230,7 +230,7 @@ function controleer(i) {
   const m = MISSIES[i], inp = document.getElementById('in' + i), d = document.getElementById('dossier' + i);
   const waarde = norm(inp.value);
   if (!waarde) return;
-  if ([].concat(m.code).some(c => norm(c) === waarde)) {
+  if ([].concat(m.code).some(c => norm(c) === waarde) || (m.patroon && m.patroon.test(waarde))) {
     open.push(i); bewaar();
     log('Dossier 0' + (i + 1) + ' (' + m.naam + ') ontsleuteld. Fragment vrijgegeven.', 'geel');
     piep(660, .12); setTimeout(() => piep(990, .25), 130);
