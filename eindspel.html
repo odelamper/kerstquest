@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KQ-TERMINAL // EINDSPEL (demo)</title>
+<style>
+  :root{--g:#39ff6a;--g2:#1fbf48;--bg:#020804;--rood:#ff3b3b;--geel:#e6ff5a}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--g);font-family:"Share Tech Mono",Consolas,"Courier New",monospace;overflow:hidden}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+  .scherm{display:grid;grid-template-rows:auto 1fr;height:100vh;padding:10px;gap:10px}
+  .kop{display:flex;align-items:center;gap:18px;background:var(--g);color:#001a07;padding:6px 14px;font-size:1.1rem}
+  .kop b{font-size:1.35rem;letter-spacing:2px}
+  .kop .rechts{margin-left:auto}
+  .midden{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px;min-height:0}
+  .paneel{border:2px solid var(--g);display:flex;flex-direction:column;min-height:0;background:rgba(10,40,18,.25)}
+  .titel{background:var(--g);color:#001a07;padding:4px 10px;display:flex;justify-content:space-between;letter-spacing:1px}
+  .inhoud{padding:12px;min-height:0;flex:1;display:flex;flex-direction:column}
+
+  /* foto */
+  .fotokader{position:relative;flex:1;min-height:0;overflow:hidden;background:#000;border:1px solid var(--g2)}
+  .fotokader img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;will-change:filter}
+  .fotokader .raster{position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(rgba(57,255,106,.06) 1px,transparent 1px) 0 0/100% 24px,linear-gradient(90deg,rgba(57,255,106,.06) 1px,transparent 1px) 0 0/24px 100%}
+  .fotokader .scan{position:absolute;left:0;right:0;height:3px;background:rgba(57,255,106,.55);box-shadow:0 0 14px var(--g);top:0;animation:scan 2.4s linear infinite}
+  @keyframes scan{to{top:100%}}
+  .ontsleuteld .scan{display:none}
+  .status{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:1.15rem}
+  .balk{flex:1;margin:0 14px;height:14px;border:1px solid var(--g);position:relative}
+  .balk div{position:absolute;inset:0;width:0;background:var(--g)}
+
+  /* vraag */
+  .vraag{font-size:1.5rem;line-height:1.35;margin:4px 0 14px;color:var(--geel)}
+  .knoppen{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button{background:transparent;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.35rem;padding:16px 10px;cursor:pointer;letter-spacing:2px}
+  button:hover:not(:disabled){background:var(--g);color:#001a07}
+  button:disabled{opacity:.35;cursor:default}
+  button.fout{border-color:var(--rood);color:var(--rood);opacity:1;text-decoration:line-through}
+  button.juist{background:var(--g);color:#001a07;opacity:1}
+  .beloning{margin-top:16px;border:1px solid var(--g2);padding:10px}
+  .beloning div{display:flex;justify-content:space-between;padding:4px 0;font-size:1.05rem;opacity:.45}
+  .beloning div.nu{opacity:1;color:var(--geel)}
+  .melding{min-height:1.5em;margin-top:10px;font-size:1.15rem;text-align:center}
+  .melding.rood{color:var(--rood)}
+
+  /* inlichtingen */
+  .keuze{display:grid;gap:10px;margin-top:10px}
+  .keuze button{font-size:1.15rem;text-align:left;padding:14px}
+  .kaart{border:2px solid var(--geel);color:var(--geel);padding:14px;margin-top:10px;font-size:1.35rem;text-align:center;animation:op .5s}
+  .kaart.vals{border-color:var(--rood);color:var(--rood)}
+  .kaart small{display:block;font-size:.9rem;opacity:.8;margin-bottom:4px}
+  @keyframes op{from{transform:scale(.8);opacity:0}}
+  .opnieuw{margin-top:auto;font-size:1rem;padding:10px}
+  .start{margin:auto;text-align:center}
+  .start p{font-size:1.25rem;line-height:1.5;max-width:520px}
+</style>
+</head>
+<body>
+<div class="scherm">
+  <div class="kop"><b>KQ-TERMINAL</b><span>// EINDSPEL: BEELD ONTSLEUTELEN</span><span class="rechts">FOTO 1 / 5 (DEMO)</span></div>
+  <div class="midden">
+    <div class="paneel"><div class="titel"><span>ONDERSCHEPT BEELD</span><span id="scherpte">SCHERPTE 0%</span></div>
+      <div class="inhoud">
+        <div class="fotokader" id="kader"><img id="foto" src="eindronde/foto1.jpg" alt="Onderschept beeld" style="filter:blur(60px) grayscale(1)"><div class="raster"></div><div class="scan"></div></div>
+        <div class="status"><span id="tijd">0.0 s</span><div class="balk"><div id="tijdbalk"></div></div><span id="sterren">★★</span></div>
+      </div>
+    </div>
+    <div class="paneel"><div class="titel"><span>VRAAG</span><span>INLICHTINGEN</span></div>
+      <div class="inhoud" id="rechts"></div>
+    </div>
+  </div>
+</div>
+<script>
+/* ==================================================================
+   INSTELLINGEN
+   ================================================================== */
+const RONDE = {
+  vraag: 'Wie is de 4de chef van links?',
+  opties: ['Camie', 'Alicia', 'Amelie', 'Delphine'],
+  juist: 1,
+  duur: 35                      /* na zoveel seconden is de foto volledig scherp */
+};
+const TRAPPEN = [               /* hoe sneller, hoe meer inlichtingen */
+  { tot: 10, aantal: 2, tekst: '0 tot 10 s' },
+  { tot: 25, aantal: 1, tekst: '10 tot 25 s' },
+  { tot: 999, aantal: 0, tekst: 'na 25 s' }
+];
+const STRAF = 5;                /* seconden erbij bij een fout antwoord */
+/* volgorde waarin de inlichtingen vrijkomen (finalecode 6 2 9 3 8) */
+const VALS = [4, 1, 7, 5];
+const KOPPEL = [[6, 1], [2, 2], [9, 3], [3, 4], [8, 5]];
+
+const foto = document.getElementById('foto'), rechts = document.getElementById('rechts');
+let start = 0, straf = 0, loopt = false, klaar = false, gekozen = [], beloning = 0, kaarten = [], geblokkeerd = false;
+
+function verstreken() { return (performance.now() - start) / 1000 + straf; }
+function trap(t) { return TRAPPEN.find(x => t < x.tot); }
+
+function animeer() {
+  if (!loopt) return;
+  const t = verstreken(), f = Math.min(1, t / RONDE.duur);
+  const e = 1 - Math.pow(1 - f, 2.2);                 /* eerst traag, dan sneller scherp */
+  const blur = 60 * (1 - e), grijs = 1 - e;
+  foto.style.filter = 'blur(' + blur.toFixed(1) + 'px) grayscale(' + grijs.toFixed(2) + ')';
+  document.getElementById('scherpte').textContent = 'SCHERPTE ' + Math.round(e * 100) + '%';
+  document.getElementById('tijd').textContent = t.toFixed(1) + ' s';
+  document.getElementById('tijdbalk').style.width = (f * 100) + '%';
+  const tr = trap(t);
+  document.getElementById('sterren').textContent = tr.aantal ? '★'.repeat(tr.aantal) : 'GEEN BONUS';
+  document.querySelectorAll('.beloning div').forEach((d, k) => d.classList.toggle('nu', TRAPPEN[k] === tr));
+  requestAnimationFrame(animeer);
+}
+
+function begin() {
+  start = performance.now(); straf = 0; loopt = true; klaar = false; gekozen = []; kaarten = []; beloning = 0;
+  document.getElementById('kader').classList.remove('ontsleuteld');
+  tekenVraag(); animeer();
+}
+
+function tekenVraag(melding, rood) {
+  rechts.innerHTML = '<div class="vraag">' + RONDE.vraag + '</div><div class="knoppen">' +
+    RONDE.opties.map((o, i) => '<button id="k' + i + '" onclick="antwoord(' + i + ')"' +
+      (gekozen.includes(i) ? ' class="fout" disabled' : '') + (geblokkeerd ? ' disabled' : '') + '>' + o + '</button>').join('') + '</div>' +
+    '<div class="melding' + (rood ? ' rood' : '') + '">' + (melding || '') + '</div>' +
+    '<div class="beloning">' + TRAPPEN.map(t => '<div><span>' + t.tekst + '</span><span>' +
+      (t.aantal ? t.aantal + ' inlichting' + (t.aantal > 1 ? 'en' : '') : 'geen inlichting') + '</span></div>').join('') + '</div>';
+}
+
+function antwoord(i) {
+  if (!loopt || geblokkeerd) return;
+  if (i === RONDE.juist) {
+    loopt = false; klaar = true;
+    beloning = trap(verstreken()).aantal;
+    foto.style.transition = 'filter .6s'; foto.style.filter = 'none';
+    document.getElementById('kader').classList.add('ontsleuteld');
+    document.getElementById('scherpte').textContent = 'ONTSLEUTELD';
+    setTimeout(() => foto.style.transition = '', 700);
+    tekenInlichtingen();
+  } else {
+    gekozen.push(i); straf += STRAF; geblokkeerd = true;
+    tekenVraag('!! FOUT. +' + STRAF + ' SECONDEN STRAF', true);
+    setTimeout(() => { geblokkeerd = false; tekenVraag('!! FOUT. +' + STRAF + ' SECONDEN STRAF', true); }, 1500);
+  }
+}
+
+function tekenInlichtingen() {
+  const nog = beloning - kaarten.length;
+  let h = '<div class="vraag">JUIST: ' + RONDE.opties[RONDE.juist].toUpperCase() + '</div>' +
+    '<div>Ontsleuteld na ' + verstreken().toFixed(1) + ' s. Beloning: ' +
+    (beloning ? beloning + ' inlichting' + (beloning > 1 ? 'en' : '') : 'geen inlichting. Sneller zijn bij de volgende foto!') + '</div>';
+  kaarten.forEach(k => h += k);
+  if (nog > 0) {
+    h += '<div class="melding">Kies inlichting ' + (kaarten.length + 1) + ' van ' + beloning + ':</div><div class="keuze">' +
+      '<button onclick="kies(\'vals\')"' + (VALS.length ? '' : ' disabled') + '>🔴 ONTMASKER een vals dossier</button>' +
+      '<button onclick="kies(\'koppel\')"' + (KOPPEL.length ? '' : ' disabled') + '>🟢 KOPPEL een dossier aan een slot</button></div>';
+  }
+  h += '<button class="opnieuw" onclick="opnieuwDemo()">[ DEMO OPNIEUW ]</button>';
+  rechts.innerHTML = h;
+}
+
+function kies(soort) {
+  if (soort === 'vals') {
+    const d = VALS.shift();
+    kaarten.push('<div class="kaart vals"><small>ONTMASKERING</small>DOSSIER 0' + d + ' IS VALS</div>');
+  } else {
+    const [d, s] = KOPPEL.shift();
+    kaarten.push('<div class="kaart"><small>KOPPELING</small>DOSSIER 0' + d + ' OPENT SLOT ' + s + '</div>');
+  }
+  tekenInlichtingen();
+}
+
+function opnieuwDemo() {
+  VALS.splice(0, VALS.length, 4, 1, 7, 5);
+  KOPPEL.splice(0, KOPPEL.length, [6, 1], [2, 2], [9, 3], [3, 4], [8, 5]);
+  toonStart();
+}
+
+function toonStart() {
+  loopt = false;
+  foto.style.filter = 'blur(60px) grayscale(1)';
+  document.getElementById('scherpte').textContent = 'SCHERPTE 0%';
+  document.getElementById('tijd').textContent = '0.0 s';
+  document.getElementById('tijdbalk').style.width = '0';
+  rechts.innerHTML = '<div class="start"><p>Een onderschept beeld wordt ontsleuteld. Hoe sneller jullie raden, hoe meer inlichtingen jullie krijgen over de valse dossiers en de sloten.</p>' +
+    '<button onclick="begin()">[ START ONTSLEUTELING ]</button></div>';
+}
+toonStart();
+</script>
+</body>
+</html>
