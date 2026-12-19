@@ -46,88 +46,63 @@
 <script>
 /* ==================================================================
    INSTELLINGEN
-   youtube: het id van de video (het stuk na watch?v=), leeg = nog niet ingesteld
+   bestand: het mp3-bestand in de map hitster van de repo
    start:   seconde waarop het fragment begint
    duur:    hoeveel seconden het fragment speelt
    cijfer:  het cijfer dat deze speler te zien krijgt
-   Volgorde van oud naar nieuw: White Christmas, Rockin', Last Christmas, Santa Tell Me
-   Code voor dossier 7: 7 4 1 9
+   Volgorde van oud naar nieuw: White Christmas (1942), It's the Most Wonderful Time of the Year (1963),
+   Thank God It's Christmas (1984), Mistletoe (2011). Code voor dossier 7: 7 4 1 9
    ================================================================== */
 const LIEDJES = {
-  Elias:  { lied: 'Last Christmas (Wham!, 1984)',                         youtube: '',            start: 0, duur: 30, cijfer: '1' },
-  Camie:  { lied: 'White Christmas (Bing Crosby, 1942)',                  youtube: '',            start: 0, duur: 30, cijfer: '7' },
-  Mathis: { lied: 'Santa Tell Me (Ariana Grande, 2014)',                  youtube: 'nlR0MkrRklg', start: 0, duur: 30, cijfer: '9' },
-  Loic:   { lied: "Rockin' Around the Christmas Tree (Brenda Lee, 1958)", youtube: '',            start: 0, duur: 30, cijfer: '4' }
+  Camie:  { lied: 'White Christmas (1942)',                         bestand: 'hitster/white-christmas.mp3',        start: 0, duur: 30, cijfer: '7' },
+  Loic:   { lied: "It's the Most Wonderful Time of the Year (1963)", bestand: 'hitster/most-wonderful-time.mp3',    start: 0, duur: 30, cijfer: '4' },
+  Elias:  { lied: "Thank God It's Christmas (1984)",                 bestand: 'hitster/thank-god-its-christmas.mp3', start: 0, duur: 30, cijfer: '1' },
+  Mathis: { lied: 'Mistletoe (2011)',                                bestand: 'hitster/mistletoe.mp3',              start: 0, duur: 30, cijfer: '9' }
 };
 const TIPS = [
-  'Tussen het oudste en het nieuwste lied zitten meer dan 70 jaar.',
-  'Eén lied is van vóór 1950, één uit de jaren 50, één uit de jaren 80 en één van na 2010.'
+  'Tussen het oudste en het nieuwste lied zitten bijna 70 jaar.',
+  'Eén lied is van vóór 1950, één uit de jaren 60, één uit de jaren 80 en één van na 2010.'
 ];
 
 const app = document.getElementById('app');
 let wie = new URLSearchParams(location.search).get('wie');
 try { if (!wie) wie = localStorage.getItem('kq_agent'); } catch (e) {}
-let speler = null, klaar = false, bezig = false, gehoord = false, fout = '', bewaker = null, tipsOpen = 0;
+let speler = null, klaar = false, bezig = false, gehoord = false, fout = '', tipsOpen = 0;
 
 function kies(n) { wie = n; try { localStorage.setItem('kq_agent', n); } catch (e) {} teken(); }
 function wissel() {
-  clearInterval(bewaker); if (speler && speler.destroy) speler.destroy();
+  if (speler) speler.pause();
   speler = null; klaar = bezig = gehoord = false; fout = '';
   wie = null; try { localStorage.removeItem('kq_agent'); } catch (e) {} teken();
 }
 
-/* ---------- YouTube, enkel geluid ---------- */
-function laadYoutube() {
-  if (window.YT || document.getElementById('yt-api')) return;
-  const s = document.createElement('script');
-  s.id = 'yt-api'; s.src = 'https://www.youtube.com/iframe_api';
-  s.onerror = () => { fout = 'YouTube kan niet geladen worden. Is er internet?'; tekenKnop(); };
-  document.head.appendChild(s);
-}
-window.onYouTubeIframeAPIReady = maakSpeler;
+/* ---------- geluid uit het mp3-bestand ---------- */
 function maakSpeler() {
   const l = LIEDJES[wie];
-  if (speler || !l || !l.youtube || !document.getElementById('speler')) return;
-  speler = new YT.Player('speler', {
-    videoId: l.youtube,
-    playerVars: { controls: 0, rel: 0, modestbranding: 1, playsinline: 1, disablekb: 1, fs: 0, iv_load_policy: 3, start: l.start },
-    events: {
-      onReady: () => { klaar = true; tekenKnop(); },
-      onStateChange: e => {
-        if (e.data === YT.PlayerState.PLAYING) { bezig = true; zetGolf(true); bewaak(); }
-        if (e.data === YT.PlayerState.ENDED) stop();
-        tekenKnop();
-      },
-      onError: e => {
-        fout = (e.data === 101 || e.data === 150)
-          ? 'Deze video mag niet ingebouwd worden. Vraag de spelleider om het lied af te spelen.'
-          : 'Het lied kan niet afgespeeld worden (fout ' + e.data + ').';
-        tekenKnop();
-      }
-    }
-  });
-}
-function bewaak() {
-  const l = LIEDJES[wie];
-  clearInterval(bewaker);
-  bewaker = setInterval(() => {
-    if (!speler || !speler.getCurrentTime) return;
-    const t = speler.getCurrentTime(), d = speler.getDuration ? speler.getDuration() : 0;
-    const teller = document.getElementById('teller');
+  speler = new Audio(encodeURI(l.bestand));
+  speler.preload = 'auto';
+  speler.addEventListener('canplay', () => { if (!klaar) { klaar = true; tekenKnop(); } });
+  speler.addEventListener('playing', () => { bezig = true; zetGolf(true); tekenKnop(); });
+  speler.addEventListener('timeupdate', () => {
+    const t = speler.currentTime, teller = document.getElementById('teller');
     if (teller) teller.textContent = Math.max(0, Math.min(l.duur, Math.floor(t - l.start))) + ' / ' + l.duur + ' s';
-    if (t >= l.start + l.duur || (d > 0 && t >= d - 0.7)) stop();
-  }, 200);
+    if (t >= l.start + l.duur) stop();
+  });
+  speler.addEventListener('ended', stop);
+  speler.addEventListener('error', () => {
+    fout = 'Het lied kan niet geladen worden. Staat ' + l.bestand + ' in de repo?'; klaar = false; tekenKnop();
+  });
+  speler.load();
 }
 function stop() {
-  clearInterval(bewaker);
-  if (speler && speler.pauseVideo) speler.pauseVideo();
+  if (speler) speler.pause();
   bezig = false; gehoord = true; zetGolf(false); tekenKnop();
 }
 function speel() {
   if (!klaar) return;
   fout = '';
-  speler.seekTo(LIEDJES[wie].start, true);
-  speler.playVideo();
+  try { speler.currentTime = LIEDJES[wie].start; } catch (e) {}
+  speler.play().catch(() => { fout = 'Afspelen lukt niet. Tik nog eens op de knop.'; tekenKnop(); });
 }
 function zetGolf(aan) {
   const a = document.getElementById('afdek');
@@ -159,10 +134,8 @@ function teken() {
     '<div class="regel">Leg jullie gsm\'s op tafel, van het <b>oudste</b> naar het <b>nieuwste</b> lied.</div>' +
     '<div class="regel">Lees de cijfers van links naar rechts: dat is de code voor dossier 07.</div></div></div>' +
     '<div class="paneel"><div class="titel">JOUW LIED // AGENT ' + wie.toUpperCase() + '</div><div class="inhoud">';
-  if (!l.youtube) {
-    h += '<p class="melding">Voor deze agent is nog geen lied ingesteld.</p>';
-  } else {
-    h += '<div class="kader"><div id="speler"></div><div class="afdek" id="afdek"><div class="golf">' +
+  {
+    h += '<div class="kader"><div class="afdek" id="afdek"><div class="golf">' +
       '<span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>' +
       '<div class="tekst">KLAAR OM AF TE SPELEN</div></div></div>' +
       '<div class="klein" id="teller">0 / ' + l.duur + ' s</div>' +
@@ -175,11 +148,9 @@ function teken() {
   if (tipsOpen < TIPS.length) h += '<button onclick="tipsOpen++;teken()">[ TIP ' + (tipsOpen + 1) + ' // KOST EEN KERSTLIEDJE ]</button>';
   h += '<div class="wissel">Agent ' + wie + ' · <a href="#" onclick="wissel();return false">andere agent</a></div>';
   app.innerHTML = h;
-  if (l.youtube) {
-    speler = null; klaar = false;
-    if (window.YT && YT.Player) maakSpeler(); else laadYoutube();
-    tekenKnop();
-  }
+  if (speler) speler.pause();
+  speler = null; klaar = false; bezig = false; gehoord = false; fout = '';
+  maakSpeler(); tekenKnop();
 }
 teken();
 </script>

@@ -143,7 +143,7 @@ const MISSIES = [
   { naam: 'CIJFERCODE',    code: '042',  fragment: '138' },
   { naam: 'ZOEK DE FOUT',  code: '5291', fragment: '572' },
   { naam: 'TEKEN DE BOOM', code: '3852', fragment: '846' },
-  { naam: 'KERSTHITS',     code: '7419', fragment: '391' },
+  { naam: 'KERSTHITS',     code: '7419', fragment: '391', fout: '!! VOLGORDE NOG NIET CORRECT. PROBEER OPNIEUW.' },
   { naam: 'MISSIE 8',      code: '0008', fragment: '650' },
   { naam: 'MISSIE 9',      code: '0009', fragment: '724' }
 ];
@@ -237,7 +237,7 @@ function controleer(i) {
     onthul(i);
   } else {
     d.classList.remove('fout'); void d.offsetWidth; d.classList.add('fout');
-    document.getElementById('m' + i).textContent = '!! TOEGANG GEWEIGERD';
+    document.getElementById('m' + i).textContent = m.fout || '!! TOEGANG GEWEIGERD';
     log('Ongeldige code voor dossier 0' + (i + 1) + ': ' + waarde, 'rood');
     piep(140, .35, 'sawtooth');
     inp.select();
