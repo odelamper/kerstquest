@@ -30,12 +30,13 @@
 <body>
 <div id="app"></div>
 <script>
-/* De drie aanwijzingen. Samen leiden ze naar precies één code: 6 2 9 3 8.
-   Gecontroleerd over alle mogelijke codes; met maar twee aanwijzingen blijven er nog 2 tot 6 over. */
+/* De vier aanwijzingen. Samen leiden ze naar precies één code: 6 2 9 3 8.
+   Gecontroleerd over alle mogelijke codes; zonder één van de vier blijven er nog 2 tot 4 over. */
 const AANWIJZINGEN = {
-  Elias:  { cijfers: '67415', tekst: 'Eén cijfer is juist en staat op de juiste plaats.' },
-  Camie:  { cijfers: '51978', tekst: 'Twee cijfers zijn juist en staan op de juiste plaats.' },
-  Mathis: { cijfers: '12574', tekst: 'Eén cijfer is juist en staat op de juiste plaats.' }
+  Elias:  { cijfers: '65147', tekst: 'Eén cijfer is juist en staat op de juiste plaats.' },
+  Camie:  { cijfers: '45178', tekst: 'Eén cijfer is juist en staat op de juiste plaats.' },
+  Mathis: { cijfers: '75134', tekst: 'Eén cijfer is juist en staat op de juiste plaats.' },
+  Loic:   { cijfers: '53247', tekst: 'Twee cijfers zijn juist, maar staan op de verkeerde plaats.' }
 };
 
 const app = document.getElementById('app');
