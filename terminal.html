@@ -144,7 +144,7 @@ const MISSIES = [
   { naam: 'ZOEK DE FOUT',  code: '5291', fragment: '572' },
   { naam: 'TEKEN DE BOOM', code: '3852', fragment: '846' },
   { naam: 'KERSTHITS',     code: '7419', fragment: '391', fout: '!! VOLGORDE NOG NIET CORRECT. PROBEER OPNIEUW.' },
-  { naam: 'MISSIE 8',      code: '0008', fragment: '650' },
+  { naam: 'GEHEIM RECEPT', code: ['PANNENKOEKEN', 'PANNENKOEK'], fragment: '650', invoer: 'GERECHT', fout: '!! DAT GERECHT KLOPT NIET. PROBEER OPNIEUW.' },
   { naam: 'MISSIE 9',      code: '0009', fragment: '724' }
 ];
 
@@ -212,7 +212,7 @@ function tekenDossiers() {
         '<div class="stempel">' + stempel + '</div><div class="fragment">' + m.fragment + '</div>';
     } else {
       d.innerHTML = '<div class="groot">' + (i + 1) + '</div><div class="nr">' + nr + ' // VERGRENDELD</div><div class="naam">' + m.naam + '</div>' +
-        '<input id="in' + i + '" autocomplete="off" spellcheck="false" placeholder="_ _ _ _">' +
+        '<input id="in' + i + '" autocomplete="off" spellcheck="false" placeholder="' + (m.invoer || '_ _ _ _') + '">' +
         '<button onclick="controleer(' + i + ')">[ ONTSLEUTEL ]</button><div class="melding" id="m' + i + '"></div>';
     }
     rooster.appendChild(d);
@@ -230,7 +230,7 @@ function controleer(i) {
   const m = MISSIES[i], inp = document.getElementById('in' + i), d = document.getElementById('dossier' + i);
   const waarde = norm(inp.value);
   if (!waarde) return;
-  if (waarde === norm(m.code)) {
+  if ([].concat(m.code).some(c => norm(c) === waarde)) {
     open.push(i); bewaar();
     log('Dossier 0' + (i + 1) + ' (' + m.naam + ') ontsleuteld. Fragment vrijgegeven.', 'geel');
     piep(660, .12); setTimeout(() => piep(990, .25), 130);

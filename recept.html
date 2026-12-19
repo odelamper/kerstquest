@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operatie Kerstster: geheim recept</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{--g:#39ff6a;--g2:#1fbf48;--bg:#020804;--rood:#ff3b3b;--geel:#e6ff5a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--g);font-family:"Share Tech Mono",Consolas,"Courier New",monospace;min-height:100vh}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+  #app{max-width:560px;margin:0 auto;padding:20px 16px 50px}
+  .kop{background:var(--g);color:#001a07;padding:6px 12px;letter-spacing:2px;display:flex;justify-content:space-between}
+  h1{font-size:1.6rem;letter-spacing:3px;text-align:center;margin:22px 0 6px;text-shadow:0 0 10px var(--g)}
+  p{line-height:1.5}
+  .paneel{border:2px solid var(--g);margin-top:16px}
+  .paneel .titel{background:var(--g);color:#001a07;padding:4px 10px;letter-spacing:1px}
+  .paneel .inhoud{padding:14px}
+  button{display:block;width:100%;margin-top:12px;background:transparent;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.2rem;padding:14px;letter-spacing:3px;cursor:pointer}
+  button:active{background:var(--g);color:#001a07}
+  input{width:100%;margin-top:10px;background:#000;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.4rem;padding:10px;text-align:center;letter-spacing:4px;text-transform:uppercase;outline:none}
+  .regel{border-left:3px solid var(--g2);padding-left:10px;margin:8px 0}
+  .raadsel{font-size:1.15rem;line-height:1.6;color:var(--geel)}
+  .melding{text-align:center;color:var(--rood);min-height:1.3em;margin-top:8px}
+  .gevonden{text-align:center}
+  .gevonden .icoon{font-size:4.5rem;line-height:1.2}
+  .gevonden .naam{font-size:2rem;letter-spacing:6px;color:var(--geel);text-shadow:0 0 12px var(--geel)}
+  .kooktip{border:1px dashed var(--geel);color:var(--geel);padding:10px;margin-top:14px;text-align:center}
+  .hint{border-left:3px solid var(--geel);color:var(--geel);padding:8px 10px;margin-top:10px}
+  .wissel{text-align:center;margin-top:26px;font-size:.85rem;opacity:.6}
+  .wissel a{color:var(--g)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ==================================================================
+   INSTELLINGEN
+   antwoorden: alle woorden die als juist gelden (hoofdletters maken niet uit)
+   kooktip:    verschijnt na het juiste antwoord en helpt het gerecht te raden
+   Het gerecht (PANNENKOEKEN) tikken ze in op de terminal, bij dossier 08.
+   ================================================================== */
+const RECEPT = {
+  Elias: {
+    raadsel: 'Ik kom van de koe, maar ik ben geen vlees. Ik ben wit, ik ben nat, en je drinkt me bij je ontbijt. Wat ben ik?',
+    antwoorden: ['MELK'], ingredient: 'MELK', icoon: '🥛',
+    tip: 'Je giet het in een glas of in je koffie.',
+    kooktip: 'Het deeg is dun en vloeibaar.'
+  },
+  Camie: {
+    raadsel: 'Ik heb geen deur en geen raam, maar wie mij breekt, vindt een gele zon vanbinnen. Een kip legt mij neer. Wat ben ik?',
+    antwoorden: ['EI', 'EIEREN', 'EITJE', 'EITJES'], ingredient: 'EIEREN', icoon: '🥚',
+    tip: 'Op Pasen worden ze verstopt in de tuin.',
+    kooktip: 'Je bakt het in een pan, één voor één.'
+  },
+  Mathis: {
+    raadsel: 'Ik heb dezelfde naam als iets dat in de tuin bloeit, maar ik groei niet. Ik ben wit en fijn, gemalen uit graan. Wat ben ik?',
+    antwoorden: ['BLOEM', 'MEEL', 'TARWEBLOEM'], ingredient: 'BLOEM', icoon: '🌾',
+    tip: 'Een bakker strooit het overal rond.',
+    kooktip: 'Het resultaat is plat en rond.'
+  },
+  Loic: {
+    raadsel: 'Ik kom ook van de koe, maar ik ben geel en zacht. In de pan smelt ik, op je boterham smeer je mij. Wat ben ik?',
+    antwoorden: ['BOTER'], ingredient: 'BOTER', icoon: '🧈',
+    tip: 'Het zit al in het woord "boterham".',
+    kooktip: 'Lekker opgerold, met suiker of stroop.'
+  }
+};
+
+const app = document.getElementById('app');
+let wie = new URLSearchParams(location.search).get('wie');
+try { if (!wie) wie = localStorage.getItem('kq_agent'); } catch (e) {}
+let opgelost = false, fout = '', tipOpen = false;
+try { opgelost = localStorage.getItem('kq_recept_' + wie) === '1'; } catch (e) {}
+
+const norm = s => String(s || '').toUpperCase().normalize('NFD').replace(/[^A-Z]/g, '');
+function kies(n) {
+  wie = n; try { localStorage.setItem('kq_agent', n); opgelost = localStorage.getItem('kq_recept_' + n) === '1'; } catch (e) {}
+  fout = ''; tipOpen = false; teken();
+}
+function wissel() { wie = null; try { localStorage.removeItem('kq_agent'); } catch (e) {} teken(); }
+function controleer() {
+  const w = norm(document.getElementById('antwoord').value);
+  if (!w) return;
+  if (RECEPT[wie].antwoorden.some(a => norm(a) === w)) {
+    opgelost = true; fout = ''; try { localStorage.setItem('kq_recept_' + wie, '1'); } catch (e) {}
+  } else fout = 'Nee, dat is het niet. Denk nog eens na.';
+  teken();
+}
+
+function teken() {
+  let h = '<div class="kop"><span>OPERATIE KERSTSTER</span><span>DOSSIER 08</span></div>';
+  if (!wie || !RECEPT[wie]) {
+    h += '<h1>IDENTIFICEER JEZELF</h1><p style="text-align:center">Welke agent ben jij?</p>' +
+      Object.keys(RECEPT).map(n => '<button onclick="kies(\'' + n + '\')">[ AGENT ' + n.toUpperCase() + ' ]</button>').join('');
+    app.innerHTML = h; return;
+  }
+  const r = RECEPT[wie];
+  h += '<h1>GEHEIM RECEPT</h1>' +
+    '<div class="paneel"><div class="titel">OPDRACHT</div><div class="inhoud">' +
+    '<p>De vijand heeft een geheim recept onderschept. Elke agent kraakt één ingrediënt.</p>' +
+    '<div class="regel">Los jouw raadsel op en vind jouw ingrediënt.</div>' +
+    '<div class="regel">Vertel de anderen je ingrediënt en je kooktip.</div>' +
+    '<div class="regel">Welk gerecht maak je met de vier ingrediënten? Tik het in op de terminal bij dossier 08.</div></div></div>' +
+    '<div class="paneel"><div class="titel">JOUW RAADSEL // AGENT ' + wie.toUpperCase() + '</div><div class="inhoud">';
+  if (opgelost) {
+    h += '<div class="gevonden"><div class="icoon">' + r.icoon + '</div><div class="naam">' + r.ingredient + '</div></div>' +
+      '<div class="kooktip">KOOKTIP: ' + r.kooktip + '</div>';
+  } else {
+    h += '<div class="raadsel">' + r.raadsel + '</div>' +
+      '<input id="antwoord" autocomplete="off" spellcheck="false" placeholder="ANTWOORD">' +
+      '<button onclick="controleer()">[ CONTROLEER ]</button><div class="melding">' + fout + '</div>';
+    if (tipOpen) h += '<div class="hint">TIP: ' + r.tip + '</div>';
+    else h += '<button onclick="tipOpen=true;teken()">[ TIP // KOST EEN KERSTLIEDJE ]</button>';
+  }
+  h += '</div></div><div class="wissel">Agent ' + wie + ' · <a href="#" onclick="wissel();return false">andere agent</a></div>';
+  app.innerHTML = h;
+  const inp = document.getElementById('antwoord');
+  if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') controleer(); });
+}
+teken();
+</script>
+</body>
+</html>
