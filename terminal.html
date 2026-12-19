@@ -187,9 +187,44 @@ function log(tekst, klasse) {
   while (logEl.children.length > 40) logEl.removeChild(logEl.firstChild);
 }
 const RUIS = ['Pakket ontvangen van knooppunt ', 'Handdruk OK met agent ', 'Sleutel geroteerd: ', 'Ping satelliet NOORDPOOL-', 'Rendierpositie bijgewerkt: sector ', 'Firewall controle ', 'Sneeuwfilter actief op kanaal '];
+/* grappige berichtjes over de agenten en de huisdieren */
+const GRAP = [
+  'Agent MATHIS heeft weer chips gegeten. Kruimels gedetecteerd op het toetsenbord.',
+  'Agent NARA wacht nog altijd op een pakje. Kwispelfrequentie: verhoogd.',
+  'Agent PLUME hoopt op een muis om mee te spelen. Computermuis volgt niet als vervanging.',
+  'Agent ELIAS vraagt of de missie ook met een kop koffie kan. Verzoek in behandeling.',
+  'Agent CAMIE heeft de geheime code al drie keer opnieuw gelezen. Voor de zekerheid.',
+  'Agent LOIC is gesignaleerd in de buurt van het dessert. Positie wordt gevolgd.',
+  'Agent NARA snuffelt onder de kerstboom. Pakjes in gevaar.',
+  'Agent PLUME ligt op het warmste plekje van het huis. Positie onveranderd sinds 14:00.',
+  'Agent MATHIS zoekt de chipsvoorraad. Toegang geweigerd door hoofdkwartier.',
+  'Satelliet meldt: een staart kwispelt in sector woonkamer. Bron: NARA.',
+  'Agent PLUME heeft een kerstbal van de boom getikt. Onderzoek loopt.',
+  'Agent ELIAS beweert dat hij dit allemaal al wist. Niet bevestigd.',
+  'Agent CAMIE neemt notities. Hoofdkwartier is onder de indruk.',
+  'Agent LOIC heeft de laatste kerstkoek gezien. Of gegeten. Onduidelijk.',
+  'Agent NARA blaft naar de terminal. Beveiliging verhoogd.',
+  'Agent PLUME negeert alle opdrachten. Gedrag conform verwachting.',
+  'Agent MATHIS vraagt hoe lang dit nog duurt. Antwoord: geheim.',
+  'Wie heeft de laatste chips opgegeten? Verdachte: MATHIS. Alibi: geen.',
+  'Agent NARA heeft een sok gestolen. Bewijsmateriaal ligt in de mand.',
+  'Agent PLUME zit in een kartonnen doos. Doos is nu officieel hoofdkwartier van PLUME.',
+  'Agent ELIAS en agent LOIC overleggen. Hoofdkwartier hoort enkel gelach.',
+  'Agent CAMIE vraagt om een tip. Tip kost een kerstliedje.',
+  'Rendier RUDOLF meldt zich ziek. Agent NARA biedt zich aan als vervanger.',
+  'Agent PLUME heeft het verlanglijstje bekeken. Gewenst: tonijn.',
+  'Agent LOIC staat paraat. Of zit. In elk geval dicht bij de snacks.',
+  'Agent MATHIS: chipsvoorraad -1. Opnieuw.'
+];
+let grapStapel = [];
 setInterval(() => {
-  const r = RUIS[Math.floor(Math.random() * RUIS.length)];
-  log(r + Math.random().toString(16).slice(2, 6).toUpperCase());
+  if (Math.random() < 0.35) {      /* ongeveer een op drie berichten is een grapje */
+    if (!grapStapel.length) grapStapel = GRAP.slice().sort(() => Math.random() - .5);
+    log(grapStapel.pop(), 'geel');
+  } else {
+    const r = RUIS[Math.floor(Math.random() * RUIS.length)];
+    log(r + Math.random().toString(16).slice(2, 6).toUpperCase());
+  }
 }, 2600);
 
 /* ---------- dossiers ---------- */
