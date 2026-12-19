@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operatie Kerstster: wie ben ik?</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{--g:#39ff6a;--g2:#1fbf48;--bg:#020804;--rood:#ff3b3b;--geel:#e6ff5a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--g);font-family:"Share Tech Mono",Consolas,"Courier New",monospace;min-height:100vh}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+  #app{max-width:560px;margin:0 auto;padding:20px 16px 50px}
+  .kop{background:var(--g);color:#001a07;padding:6px 12px;letter-spacing:2px;display:flex;justify-content:space-between}
+  h1{font-size:1.6rem;letter-spacing:3px;text-align:center;margin:22px 0 6px;text-shadow:0 0 10px var(--g)}
+  p{line-height:1.5}
+  .paneel{border:2px solid var(--g);margin-top:16px}
+  .paneel.groen{border-color:var(--geel);box-shadow:0 0 18px rgba(230,255,90,.3)}
+  .paneel .titel{background:var(--g);color:#001a07;padding:4px 10px;letter-spacing:1px}
+  .paneel.groen .titel{background:var(--geel)}
+  .paneel .inhoud{padding:14px}
+  button{display:block;width:100%;margin-top:12px;background:transparent;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.2rem;padding:14px;letter-spacing:3px;cursor:pointer}
+  button:active{background:var(--g);color:#001a07}
+  input{width:100%;margin-top:10px;background:#000;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.4rem;padding:10px;text-align:center;letter-spacing:4px;text-transform:uppercase;outline:none}
+  .regel{border-left:3px solid var(--g2);padding-left:10px;margin:8px 0}
+  .aanwijzing{display:flex;gap:12px;margin:12px 0;line-height:1.5}
+  .aanwijzing b{flex:none;width:30px;height:30px;border:2px solid var(--g);display:flex;align-items:center;justify-content:center}
+  .letterplaats{text-align:center;font-size:1.1rem;margin-top:6px}
+  .letterplaats span{display:inline-block;vertical-align:top;width:42px;height:50px;border:2px solid var(--g2);margin:6px 3px 0;line-height:46px;font-size:1.6rem}
+  .letterplaats span.mijn{border-color:var(--geel);color:var(--geel);box-shadow:0 0 10px rgba(230,255,90,.4)}
+  .melding{text-align:center;color:var(--rood);min-height:1.3em;margin-top:8px}
+  .gevonden{text-align:center}
+  .gevonden .naam{font-size:2rem;letter-spacing:5px;color:var(--geel);text-shadow:0 0 12px var(--geel);margin-top:4px}
+  .gevonden .letter{font-size:5rem;line-height:1.1;color:var(--geel);text-shadow:0 0 18px var(--geel)}
+  .wissel{text-align:center;margin-top:26px;font-size:.85rem;opacity:.6}
+  .wissel a{color:var(--g)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ==================================================================
+   INSTELLINGEN
+   plaats:     welke letter van het wachtwoord dit personage geeft
+   antwoorden: alle schrijfwijzen die als juist gelden
+   Het wachtwoord (NARA) tikken ze in op de terminal, bij dossier 09.
+   ================================================================== */
+const PERSONAGES = {
+  Elias: {
+    plaats: 1, naam: 'NEMO', antwoorden: ['NEMO'],
+    aanwijzingen: [
+      'Ik woon in de zee, tussen de armen van een zeeanemoon.',
+      'Eén van mijn vinnetjes is kleiner dan de andere.',
+      'Mijn papa zocht me de hele oceaan rond, met hulp van een blauwe vis die alles vergeet.'
+    ]
+  },
+  Camie: {
+    plaats: 2, naam: 'ASTERIX', antwoorden: ['ASTERIX'],
+    aanwijzingen: [
+      'Ik ben klein, maar sterker dan wie ook, dankzij een drankje van de druïde.',
+      'Mijn dorp is het enige dat de Romeinen nooit hebben kunnen veroveren.',
+      'Mijn beste vriend is groot en dik, sjouwt met menhirs en heeft een klein hondje.'
+    ]
+  },
+  Mathis: {
+    plaats: 3, naam: 'RUDOLF', antwoorden: ['RUDOLF', 'RUDOLPH', 'RUDOLFHETRENDIER', 'RUDOLPHTHEREDNOSEDREINDEER'],
+    aanwijzingen: [
+      'Ik werk maar één nacht per jaar, maar dan wel heel hard.',
+      'Ik trek een slee, samen met acht collega\'s.',
+      'Mijn rode neus geeft licht in het donker.'
+    ]
+  },
+  Loic: {
+    plaats: 4, naam: 'ANNA', antwoorden: ['ANNA', 'PRINSESANNA'],
+    aanwijzingen: [
+      'Ik ben een prinses, maar ik heb geen enkele toverkracht.',
+      'Mijn zus verandert alles wat ze aanraakt in ijs.',
+      'Ik trok door de sneeuw met een ijsverkoper, zijn rendier en een sneeuwman die droomt van de zomer.'
+    ]
+  }
+};
+const LENGTE = 4;
+
+const app = document.getElementById('app');
+let wie = new URLSearchParams(location.search).get('wie');
+try { if (!wie) wie = localStorage.getItem('kq_agent'); } catch (e) {}
+let opgelost = false, fout = '';
+const leesOpgelost = n => { try { return localStorage.getItem('kq_personage_' + n) === '1'; } catch (e) { return false; } };
+opgelost = leesOpgelost(wie);
+
+const norm = s => String(s || '').toUpperCase().normalize('NFD').replace(/[^A-Z]/g, '');
+function kies(n) { wie = n; try { localStorage.setItem('kq_agent', n); } catch (e) {} opgelost = leesOpgelost(n); fout = ''; teken(); }
+function wissel() { wie = null; try { localStorage.removeItem('kq_agent'); } catch (e) {} teken(); }
+function controleer() {
+  const w = norm(document.getElementById('antwoord').value);
+  if (!w) return;
+  if (PERSONAGES[wie].antwoorden.some(a => norm(a) === w)) {
+    opgelost = true; fout = ''; try { localStorage.setItem('kq_personage_' + wie, '1'); } catch (e) {}
+  } else fout = 'Nee, dat is het niet. Lees de aanwijzingen nog eens.';
+  teken();
+}
+
+function vakjes(p, letter) {
+  let s = '<div class="letterplaats">';
+  for (let k = 1; k <= LENGTE; k++) s += '<span class="' + (k === p.plaats ? 'mijn' : '') + '">' + (k === p.plaats ? (letter || '?') : '') + '</span>';
+  return s + '</div>';
+}
+
+function teken() {
+  let h = '<div class="kop"><span>OPERATIE KERSTSTER</span><span>DOSSIER 09</span></div>';
+  if (!wie || !PERSONAGES[wie]) {
+    h += '<h1>IDENTIFICEER JEZELF</h1><p style="text-align:center">Welke agent ben jij?</p>' +
+      Object.keys(PERSONAGES).map(n => '<button onclick="kies(\'' + n + '\')">[ AGENT ' + n.toUpperCase() + ' ]</button>').join('');
+    app.innerHTML = h; return;
+  }
+  const p = PERSONAGES[wie];
+  h += '<h1>WIE BEN IK?</h1>' +
+    '<div class="paneel"><div class="titel">OPDRACHT</div><div class="inhoud">' +
+    '<p>Elke agent ontmaskert één personage. Hun beginletters vormen samen het wachtwoord.</p>' +
+    '<div class="regel">Raad wie jouw personage is.</div>' +
+    '<div class="regel">Jouw personage geeft <b>letter ' + p.plaats + '</b> van het wachtwoord.</div>' +
+    '<div class="regel">Zet de vier letters op een rij en tik het wachtwoord in op de terminal bij dossier 09.</div>' +
+    vakjes(p, opgelost ? p.naam[0] : '') + '</div></div>';
+  if (opgelost) {
+    h += '<div class="paneel groen"><div class="titel">ONTMASKERD // AGENT ' + wie.toUpperCase() + '</div><div class="inhoud gevonden">' +
+      '<div class="naam">' + p.naam + '</div><div class="letter">' + p.naam[0] + '</div>' +
+      '<div>Letter ' + p.plaats + ' van het wachtwoord</div></div></div>';
+  } else {
+    h += '<div class="paneel"><div class="titel">JOUW PERSONAGE // AGENT ' + wie.toUpperCase() + '</div><div class="inhoud">' +
+      p.aanwijzingen.map((a, k) => '<div class="aanwijzing"><b>' + (k + 1) + '</b><span>' + a + '</span></div>').join('') +
+      '<input id="antwoord" autocomplete="off" spellcheck="false" placeholder="WIE BEN IK?">' +
+      '<button onclick="controleer()">[ CONTROLEER ]</button><div class="melding">' + fout + '</div></div></div>';
+  }
+  h += '<div class="wissel">Agent ' + wie + ' · <a href="#" onclick="wissel();return false">andere agent</a></div>';
+  app.innerHTML = h;
+  const inp = document.getElementById('antwoord');
+  if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') controleer(); });
+}
+teken();
+</script>
+</body>
+</html>
