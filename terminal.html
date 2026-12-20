@@ -79,7 +79,24 @@
   .finale-in .start{margin-top:0}
   .finale-fout{color:var(--rood);min-height:1.4em;margin-top:10px;font-size:1.1rem}
   /* eindspel: wazige foto's */
-  #eind{position:fixed;inset:0;background:#020804;z-index:45;display:grid;grid-template-rows:auto 1fr;padding:10px;gap:10px}
+  #eind{position:fixed;inset:0;background:#020804;z-index:45;display:grid;grid-template-rows:auto auto 1fr;padding:10px;gap:10px}
+  #eind .ecodes{display:grid;grid-template-columns:repeat(9,1fr);gap:8px}
+  #eind .ec{border:2px solid var(--g2);text-align:center;padding:4px 0 2px;position:relative}
+  #eind .ec small{display:block;font-size:.75rem;opacity:.7}
+  #eind .ec b{font-size:1.7rem;letter-spacing:3px}
+  #eind .ec .naam{display:block;font-size:.8rem;min-height:1.1em;letter-spacing:1px}
+  #eind .ec.vals{border-color:var(--rood);color:var(--rood);opacity:.75}
+  #eind .ec.vals b{text-decoration:line-through}
+  #eind .ec.echt{border-color:var(--geel);color:var(--geel);box-shadow:0 0 14px rgba(230,255,90,.35)}
+  #eind .ec.echt .naam{background:var(--geel);color:#001a07}
+  #eind .ec.nieuw{animation:ecflits 1.2s}
+  @keyframes ecflits{0%,40%{transform:scale(1.25);background:rgba(230,255,90,.35)}}
+  #eind .ezones{position:relative;flex:1;margin:0 14px;height:30px;display:flex;border:1px solid var(--g)}
+  #eind .ezones .zone{flex:1;position:relative;font-size:.75rem;display:flex;align-items:center;justify-content:center;border-right:2px dashed rgba(255,255,255,.5);opacity:.45}
+  #eind .ezones .zone:last-child{border-right:0}
+  #eind .ezones .zone.nu{opacity:1;font-weight:bold}
+  #eind .ezones .zone span{position:relative;z-index:2;color:#000;mix-blend-mode:normal;background:rgba(255,255,255,.75);padding:0 4px}
+  #eind .ezones .vul{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.35);z-index:1;pointer-events:none}
   #eind.verborgen{display:none}
   #eind .ekop{display:flex;gap:18px;align-items:center;background:var(--g);color:#001a07;padding:6px 14px;font-size:1.1rem}
   #eind .ekop b{font-size:1.35rem;letter-spacing:2px}
@@ -195,12 +212,13 @@
 
 <div id="eind" class="verborgen">
   <div class="ekop"><b>KQ-TERMINAL</b><span>// EINDSPEL: DE DUBBELAGENT</span><span class="rechts" id="eteller"></span></div>
+  <div class="ecodes" id="ecodes"></div>
   <div class="emid">
     <div class="epan"><div class="etit"><span>ONDERSCHEPT BEELD</span><span id="escherpte">SCHERPTE 0%</span></div>
       <div class="ein">
         <div class="overzicht verborgen" id="eoverzicht"></div>
         <div class="fotokader" id="ekader"><img id="efoto" alt="Onderschept beeld" style="filter:blur(28px) grayscale(1)"><div class="raster"></div><div class="scan"></div></div>
-        <div class="estatus" id="estatusbalk"><span id="etijd">0.0 s</span><div class="ebalk"><div id="etijdbalk"></div></div><span id="esterren">★★</span></div>
+        <div class="estatus" id="estatusbalk"><span id="etijd">0.0 s</span><div class="ezones" id="ezones"></div><span id="esterren"></span></div>
       </div>
     </div>
     <div class="epan"><div class="etit"><span id="erechtstitel">OPDRACHT</span><span>INLICHTINGEN</span></div>
@@ -255,10 +273,11 @@ const RONDES = [
 ];
 const EDUUR = 30;              /* na zoveel seconden is een foto volledig scherp */
 const EBLUR = 28;              /* vervaging bij de start, in pixels (hoe hoger, hoe moeilijker) */
-const TRAPPEN = [              /* hoe sneller, hoe meer inlichtingen */
-  { tot: 10, aantal: 2, tekst: '0 tot 10 s' },
-  { tot: 25, aantal: 1, tekst: '10 tot 25 s' },
-  { tot: 999, aantal: 0, tekst: 'na 25 s' }
+const TRAPPEN = [              /* hoe sneller, hoe meer inlichtingen; de terminal geeft ze zelf */
+  { tot: 10, slot: 1, vals: 1, tekst: '1 SLOT + 1 VALSE CODE', kleur: '#39ff6a' },
+  { tot: 20, slot: 1, vals: 0, tekst: '1 SLOT', kleur: '#e6ff5a' },
+  { tot: 30, slot: 0, vals: 1, tekst: '1 VALSE CODE', kleur: '#ff9f3b' },
+  { tot: 1e9, slot: 0, vals: 0, tekst: 'NIETS', kleur: '#555' }
 ];
 const ESTRAF = 5;              /* seconden erbij bij een fout antwoord */
 /* De sloten dragen een sticker met een naam. SLOTNAMEN volgt de finalecode: slot 1 tot 5.
@@ -544,13 +563,31 @@ function openFinale() {
   if (allesBekend()) { toonSloten(); return; }
   document.getElementById('eind').classList.remove('verborgen');
   if (!eind.gestart) { document.getElementById('eind').classList.add('verborgen'); return toonTussen(); }
-  if (eind.tegoed > 0) return toonInlichtingen(true);
+  tekenCodes();
   if (eind.ronde < RONDES.length) return toonRondeStart();
   toonOverzicht();
 }
 function sluitFinale() { eloopt = false; document.getElementById('eind').classList.add('verborgen'); tekenDossiers(); }
 function eKop() {
   document.getElementById('eteller').textContent = eind.ronde < RONDES.length ? 'FOTO ' + (eind.ronde + 1) + ' / ' + RONDES.length : 'OVERZICHT';
+}
+/* de 9 codes bovenaan: doorgestreept als vals, geel met de slotnaam als ze een slot openen */
+function tekenCodes(nieuw) {
+  document.getElementById('ecodes').innerHTML = MISSIES.map((m, i) => {
+    const k = kennis(i), n = i + 1;
+    const kl = k === 'vals' ? 'vals' : (k ? 'echt' : '');
+    return '<div class="ec ' + kl + ((nieuw || []).includes(n) ? ' nieuw' : '') + '"><small>DOSSIER 0' + n + '</small><b>' + m.fragment + '</b>' +
+      '<span class="naam">' + (k === 'vals' ? 'VALS' : (k ? '🔒 ' + SLOTNAMEN[k - 1].toUpperCase() : '')) + '</span></div>';
+  }).join('');
+}
+/* tijdbalk met de vier zones */
+const ZONE_MAX = 30;
+function tekenZones() {
+  let vorige = 0;
+  document.getElementById('ezones').innerHTML = TRAPPEN.filter(x => x.tot <= ZONE_MAX).map((x, k) => {
+    const w = x.tot - vorige; vorige = x.tot;
+    return '<div class="zone" id="zone' + k + '" style="flex:' + w + ';background:' + x.kleur + '"><span>' + x.tekst + '</span></div>';
+  }).join('') + '<div class="vul" id="zonevul"></div>';
 }
 function resetFoto(src) {
   ['ekader', 'estatusbalk'].forEach(id => document.getElementById(id).classList.remove('verborgen'));
@@ -561,22 +598,20 @@ function resetFoto(src) {
   document.getElementById('ekader').classList.remove('ontsleuteld');
   document.getElementById('escherpte').textContent = 'SCHERPTE 0%';
   document.getElementById('etijd').textContent = '0.0 s';
-  document.getElementById('etijdbalk').style.width = '0';
-  document.getElementById('esterren').textContent = '★★';
-}
-function toonEindIntro() {
-  eKop(); resetFoto(RONDES[0] && RONDES[0].foto);
-  document.getElementById('erechtstitel').textContent = 'ALLE FRAGMENTEN ONTVANGEN';
-  erechts().innerHTML = '<div class="tekst"><p>Negen fragmenten liggen in het dossier. Maar opgelet, agenten: een dubbelagent heeft <b>vier valse codes</b> tussen de echte gestoken. Slechts vijf dossiers openen een slot.</p>' +
-    '<p>De vijand stuurt ' + RONDES.length + ' versleutelde beelden. Ze worden langzaam scherper. Wie het juiste antwoord kiest, krijgt inlichtingen: <b>hoe sneller, hoe meer</b>.</p>' +
-    '<p>Een fout antwoord kost ' + ESTRAF + ' seconden.</p></div>' +
-    '<button class="verder" onclick="eind.gestart=true;bewaar();toonRondeStart()">[ START HET EINDSPEL ]</button>';
+  document.getElementById('esterren').textContent = '';
+  tekenZones();
 }
 function toonRondeStart() {
-  const r = RONDES[eind.ronde]; eKop(); resetFoto(r.foto);
+  const r = RONDES[eind.ronde]; eKop(); resetFoto(r.foto); tekenCodes();
   document.getElementById('erechtstitel').textContent = 'BEELD ' + (eind.ronde + 1);
-  erechts().innerHTML = '<div class="tekst"><p>Klaar voor beeld ' + (eind.ronde + 1) + ' van ' + RONDES.length + '?</p><p>Kijk goed. De vraag verschijnt zodra de ontsleuteling start.</p></div>' +
-    '<button class="verder" onclick="beginRonde()">[ START ONTSLEUTELING ]</button>';
+  erechts().innerHTML = '<div class="tekst"><p>Klaar voor beeld ' + (eind.ronde + 1) + ' van ' + RONDES.length + '?</p>' +
+    '<p>Kijk goed. De vraag verschijnt zodra de ontsleuteling start. Hoe sneller het juiste antwoord, hoe meer de terminal verklapt.</p></div>' +
+    beloningTabel() + '<button class="verder" onclick="beginRonde()">[ START ONTSLEUTELING ]</button>';
+}
+function beloningTabel() {
+  let vorige = 0;
+  return '<div class="beloning">' + TRAPPEN.map(x => { const van = vorige; vorige = x.tot;
+    return '<div><span>' + (x.tot > 999 ? 'na ' + van + ' s' : van + ' tot ' + x.tot + ' s') + '</span><span style="color:' + x.kleur + '">' + x.tekst + '</span></div>'; }).join('') + '</div>';
 }
 function etrap(t) { return TRAPPEN.find(x => t < x.tot); }
 function everstreken() { return (performance.now() - estart) / 1000 + estraf; }
@@ -586,15 +621,16 @@ function beginRonde() {
 }
 function animeerEind() {
   if (!eloopt) return;
-  /* snel minder wazig in het begin, daarna de fijne details: na 10 s zie je waarover het gaat, na 20 s is ze bijna scherp */
+  /* snel minder wazig in het begin, daarna de fijne details */
   const t = everstreken(), f = Math.min(1, t / (RONDES[eind.ronde].duur || EDUUR)), blur = EBLUR * Math.pow(1 - f, 2.5), e = 1 - blur / EBLUR;
   efoto().style.filter = 'blur(' + blur.toFixed(1) + 'px) grayscale(' + Math.max(0, 1 - f * 1.5).toFixed(2) + ')';
   document.getElementById('escherpte').textContent = 'SCHERPTE ' + Math.round(e * 100) + '%';
   document.getElementById('etijd').textContent = t.toFixed(1) + ' s';
-  document.getElementById('etijdbalk').style.width = (f * 100) + '%';
-  const tr = etrap(t);
-  document.getElementById('esterren').textContent = tr.aantal ? '★'.repeat(tr.aantal) : 'GEEN BONUS';
-  document.querySelectorAll('#eind .beloning div').forEach((d, k) => d.classList.toggle('nu', TRAPPEN[k] === tr));
+  document.getElementById('zonevul').style.width = Math.min(100, t / ZONE_MAX * 100) + '%';
+  const tr = etrap(t), ti = TRAPPEN.indexOf(tr);
+  document.querySelectorAll('#ezones .zone').forEach((z, k) => z.classList.toggle('nu', k === ti));
+  document.getElementById('esterren').textContent = tr.tekst; document.getElementById('esterren').style.color = tr.kleur;
+  document.querySelectorAll('#eind .beloning div').forEach((d, k) => d.classList.toggle('nu', k === ti));
   requestAnimationFrame(animeerEind);
 }
 function tekenVraag(melding) {
@@ -602,79 +638,67 @@ function tekenVraag(melding) {
   erechts().innerHTML = '<div class="vraag">' + r.vraag + '</div><div class="knoppen">' +
     r.opties.map((o, i) => '<button onclick="eAntwoord(' + i + ')"' + (egekozen.includes(i) ? ' class="fout" disabled' : '') +
       (egeblokkeerd ? ' disabled' : '') + '>' + o + '</button>').join('') + '</div>' +
-    '<div class="emelding rood">' + (melding || '') + '</div>' +
-    '<div class="beloning">' + TRAPPEN.map(t => '<div><span>' + t.tekst + '</span><span>' +
-      (t.aantal ? t.aantal + ' inlichting' + (t.aantal > 1 ? 'en' : '') : 'geen inlichting') + '</span></div>').join('') + '</div>';
+    '<div class="emelding rood">' + (melding || '') + '</div>' + beloningTabel();
 }
 function eAntwoord(i) {
   if (!eloopt || egeblokkeerd) return;
   const r = RONDES[eind.ronde];
   if (i === r.juist) {
-    eloopt = false; ebeloning = etrap(everstreken()).aantal; const tijd = everstreken();
+    eloopt = false; const tijd = everstreken(), tr = etrap(tijd);
     const f = efoto(); f.style.transition = 'filter .6s'; f.style.filter = 'none';
     document.getElementById('ekader').classList.add('ontsleuteld');
     document.getElementById('escherpte').textContent = 'ONTSLEUTELD';
     piep(660, .12); setTimeout(() => piep(990, .25), 130);
-    log('Beeld ' + (eind.ronde + 1) + ' ontsleuteld na ' + tijd.toFixed(1) + ' s: ' + ebeloning + ' inlichting(en).', 'geel');
-    eind.ronde++; eind.tegoed = allesBekend() ? 0 : ebeloning; ekaartjes = [];
-    erechts().dataset.titel = 'JUIST: ' + r.opties[r.juist].toUpperCase();
-    erechts().dataset.tijd = tijd.toFixed(1);
-    bewaar(); toonInlichtingen();
+    log('Beeld ' + (eind.ronde + 1) + ' ontsleuteld na ' + tijd.toFixed(1) + ' s.', 'geel');
+    /* de terminal geeft zelf de inlichtingen */
+    const kaartjes = [], nieuw = [];
+    if (tr.slot && aantalKoppel() < 5) {
+      const slot = [1, 2, 3, 4, 5].find(s => !Object.values(eind.koppel).includes(s)), n = ECHT[slot - 1];
+      eind.koppel[n] = slot; nieuw.push(n);
+      kaartjes.push('<div class="kaartje"><small>SLOT GEVONDEN</small>CODE ' + MISSIES[n - 1].fragment + ' OPENT HET SLOT VAN ' + SLOTNAMEN[slot - 1].toUpperCase() + '</div>');
+      log('Inlichting: code ' + MISSIES[n - 1].fragment + ' opent het slot van ' + SLOTNAMEN[slot - 1] + '.', 'geel');
+    }
+    if (tr.vals && VALSE.some(x => !eind.vals.includes(x)) && !allesBekend()) {
+      const n = VALSE.find(x => !eind.vals.includes(x)); eind.vals.push(n); nieuw.push(n);
+      kaartjes.push('<div class="kaartje vals"><small>VALSE CODE</small>CODE ' + MISSIES[n - 1].fragment + ' IS VALS</div>');
+      log('Inlichting: code ' + MISSIES[n - 1].fragment + ' is vervalst.', 'rood');
+    }
+    const voor = new Set([...eind.vals, ...Object.keys(eind.koppel).map(Number)]);
+    afleiden();
+    [...eind.vals, ...Object.keys(eind.koppel).map(Number)].forEach(n => { if (!voor.has(n)) nieuw.push(n); });
+    eind.ronde++; bewaar();
+    let h = '<div class="vraag">JUIST: ' + r.opties[r.juist].toUpperCase() + '</div>' +
+      '<div class="tekst">Ontsleuteld na ' + tijd.toFixed(1) + ' s. ' + (kaartjes.length ? 'De terminal verklapt:' : 'Te traag: geen inlichting. Sneller zijn bij het volgende beeld!') + '</div>';
+    erechts().innerHTML = h;
+    kaartjes.forEach((k, j) => setTimeout(() => { erechts().insertAdjacentHTML('beforeend', k); piep(j ? 160 : 900, .25, j ? 'sawtooth' : 'square'); }, 600 + j * 900));
+    setTimeout(() => {
+      tekenCodes(nieuw);
+      const knop = (eind.ronde < RONDES.length && !allesBekend())
+        ? '<button class="verder" onclick="toonRondeStart()">[ VOLGEND BEELD ]</button>'
+        : '<button class="verder" onclick="toonOverzicht()">[ NAAR DE SLOTEN ]</button>';
+      erechts().insertAdjacentHTML('beforeend', knop);
+    }, 600 + kaartjes.length * 900);
   } else {
     egekozen.push(i); estraf += ESTRAF; egeblokkeerd = true; piep(140, .35, 'sawtooth');
     tekenVraag('!! FOUT. +' + ESTRAF + ' SECONDEN STRAF');
     setTimeout(() => { egeblokkeerd = false; tekenVraag('!! FOUT. +' + ESTRAF + ' SECONDEN STRAF'); }, 1500);
   }
 }
-function toonInlichtingen(hervat) {
-  eKop();
-  if (hervat) { erechts().dataset.titel = 'INLICHTINGEN'; erechts().dataset.tijd = ''; ekaartjes = []; }
-  let h = '<div class="vraag">' + (erechts().dataset.titel || '') + '</div>';
-  if (erechts().dataset.tijd) h += '<div class="tekst">Ontsleuteld na ' + erechts().dataset.tijd + ' s. ' +
-    (ebeloning ? 'Beloning: ' + ebeloning + ' inlichting' + (ebeloning > 1 ? 'en' : '') + '.' : 'Geen inlichting. Sneller zijn bij het volgende beeld!') + '</div>';
-  ekaartjes.forEach(k => h += k);
-  if (eind.tegoed > 0 && !allesBekend()) {
-    const nogVals = VALSE.some(n => !eind.vals.includes(n)), nogKoppel = aantalKoppel() < 5;
-    h += '<div class="emelding">Kies een inlichting (nog ' + eind.tegoed + '):</div><div class="keuze">' +
-      '<button onclick="eKies(\'vals\')"' + (nogVals ? '' : ' disabled') + '>🔴 ONTMASKER een vals dossier</button>' +
-      '<button onclick="eKies(\'koppel\')"' + (nogKoppel ? '' : ' disabled') + '>🟢 KOPPEL een dossier aan een slot</button></div>';
-  } else if (eind.ronde < RONDES.length && !allesBekend()) {
-    h += '<button class="verder" onclick="toonRondeStart()">[ VOLGEND BEELD ]</button>';
-  } else {
-    h += '<button class="verder" onclick="toonOverzicht()">[ NAAR HET OVERZICHT ]</button>';
-  }
-  erechts().innerHTML = h;
-}
-function eKies(soort) {
-  if (eind.tegoed <= 0) return;
-  if (soort === 'vals') {
-    const n = VALSE.find(x => !eind.vals.includes(x)); if (!n) return;
-    eind.vals.push(n); piep(160, .3, 'sawtooth');
-    ekaartjes.push('<div class="kaartje vals"><small>ONTMASKERING</small>DOSSIER 0' + n + ' IS VALS</div>');
-    log('Inlichting: dossier 0' + n + ' is vervalst.', 'rood');
-  } else {
-    const slot = [1, 2, 3, 4, 5].find(s => !Object.values(eind.koppel).includes(s)); if (!slot) return;
-    const n = ECHT[slot - 1]; eind.koppel[n] = slot; piep(900, .2);
-    ekaartjes.push('<div class="kaartje"><small>KOPPELING</small>DOSSIER 0' + n + ' OPENT HET SLOT VAN ' + SLOTNAMEN[slot - 1].toUpperCase() + '</div>');
-    log('Inlichting: dossier 0' + n + ' opent het slot van ' + SLOTNAMEN[slot - 1] + '.', 'geel');
-  }
-  eind.tegoed--; afleiden(); if (allesBekend()) eind.tegoed = 0;
-  bewaar(); toonInlichtingen();
-}
 function toonOverzicht() {
   eloopt = false; eKop(); resetFoto();
   document.getElementById('ekader').classList.add('ontsleuteld');
   document.getElementById('erechtstitel').textContent = 'OVERZICHT';
-  if (allesBekend()) { sluitFinale(); toonSloten(); return; }
   ['ekader', 'estatusbalk'].forEach(id => document.getElementById(id).classList.add('verborgen'));
   const ov = document.getElementById('eoverzicht'); ov.classList.remove('verborgen');
   ov.innerHTML = SLOTVOLGORDE.map(naam => { const s = SLOTNAMEN.indexOf(naam) + 1, n = ECHT[s - 1];
-    return slotHtml(naam, eind.koppel[n] ? MISSIES[n - 1].fragment : null); }).join('');
+    const k = eind.koppel[n] || ontmaskerd; return slotHtml(naam, k ? MISSIES[n - 1].fragment : null, !!k); }).join('');
   document.querySelector('#eind .etit span').textContent = 'DE VIJF SLOTEN';
   document.getElementById('escherpte').textContent = Object.keys(eind.koppel).length + ' / 5 GEKEND';
-  let h = '<div class="vraag">WAT JULLIE WETEN</div>' +
-    '<div class="tekst">' + (eind.vals.length ? 'Vervalst: dossier ' + eind.vals.map(n => '0' + n).join(', ') + '. ' : '') +
-    'De andere fragmenten staan in het dossier. Probeer ze uit op de sloten die nog open moeten.</div>' +
+  tekenCodes();
+  const alles = allesBekend();
+  let h = '<div class="vraag">' + (alles ? 'DUBBELAGENT ONTMASKERD' : 'WAT JULLIE WETEN') + '</div>' +
+    '<div class="tekst">' + (alles ? 'Alle vijf sloten zijn gekend. Open de kluis!'
+      : aantalKoppel() + ' van de 5 sloten zijn gekend. Probeer de andere codes uit op de sloten die nog dicht zijn. De doorstreepte codes zijn vals.') + '</div>' +
     '<button class="verder" onclick="sluitFinale()">[ TOON HET DOSSIER ]</button>' +
     '<div class="leider">Spelleider: <input id="leidercode" maxlength="5" autocomplete="off" onkeydown="if(event.key===\'Enter\')leiderCode()"></div>';
   erechts().innerHTML = h;
