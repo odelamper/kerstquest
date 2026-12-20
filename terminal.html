@@ -38,6 +38,7 @@
   .dossier button{background:transparent;border:1px solid var(--g);color:var(--g);font:inherit;padding:5px;cursor:pointer;letter-spacing:2px}
   .dossier button:hover{background:var(--g);color:#001a07}
   .dossier .melding{font-size:.85rem;min-height:1.1em}
+  .dossier .melding .tip{color:var(--geel);margin-top:6px;line-height:1.35}
   .dossier.fout{animation:schud .4s}
   .dossier.fout .melding{color:var(--rood)}
   @keyframes schud{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
@@ -144,7 +145,10 @@ const MISSIES = [
   { naam: 'DRAAISCHIJF',   code: '8153', fragment: '417' },
   { naam: 'KERSTLIED',     code: '3618', fragment: '205', fout: '!! VERKEERDE TEKST. LUISTER NOG EENS GOED.' },
   { naam: 'FILM',          code: '2604', fragment: '963', fout: '!! VERKEERDE FILM. VRAAG DE KIJKER NOG MEER.' },
-  { naam: 'CIJFERCODE',    code: '042',  fragment: '138', invoer: '_ _ _', fout: '!! CODE ONJUIST. CONTROLEER DE AANWIJZINGEN.' },
+  { naam: 'CIJFERCODE',    code: '042',  fragment: '138', invoer: '_ _ _', fout: '!! CODE ONJUIST.',
+    tips: ['Begin bij de aanwijzing waarin geen enkel cijfer juist is. Die cijfers mogen weg.',
+           'Bij de aanwijzing met één cijfer op de juiste plaats: de 1 is het niet.',
+           'Het laatste cijfer van de code is een 2.'] },
   { naam: 'ZOEK DE FOUT',  code: '5291', fragment: '572' },
   { naam: 'TEKEN DE BOOM', code: '3852', fragment: '846' },
   { naam: 'KERSTHITS',     code: '7419', fragment: '391', fout: '!! VOLGORDE NOG NIET CORRECT. PROBEER OPNIEUW.' },
@@ -262,7 +266,7 @@ const GRAP = [
   'Agent NARA heeft een sok gestolen. Bewijsmateriaal ligt in de mand.',
   'Agent PLUME zit in een kartonnen doos. Doos is nu officieel hoofdkwartier van PLUME.',
   'Agent ELIAS en agent LOIC overleggen. Hoofdkwartier hoort enkel gelach.',
-  'Agent CAMIE vraagt om een tip. Tip kost een kerstliedje.',
+  'Agent CAMIE vraagt om een tip. Verzoek genoteerd, maar niet ingewilligd.',
   'Rendier RUDOLF meldt zich ziek. Agent NARA biedt zich aan als vervanger.',
   'Agent PLUME heeft het verlanglijstje bekeken. Gewenst: tonijn.',
   'Agent LOIC staat paraat. Of zit. In elk geval dicht bij de snacks.',
@@ -299,6 +303,7 @@ const GRAP = [
   'Mama en papa melden: de agenten doen het uitstekend. Bijna.'
 ];
 let vorigeGrap = -1;
+const fouten = {};   /* aantal foute ingaven per dossier, voor de tips */
 setInterval(() => {
   if (Math.random() < 0.6) {      /* ongeveer drie op vijf berichten is een grapje; herhalen mag */
     let k; do { k = Math.floor(Math.random() * GRAP.length); } while (k === vorigeGrap && GRAP.length > 1);
@@ -355,8 +360,17 @@ function controleer(i) {
     onthul(i);
   } else {
     d.classList.remove('fout'); void d.offsetWidth; d.classList.add('fout');
-    document.getElementById('m' + i).textContent = m.fout || '!! TOEGANG GEWEIGERD';
+    const mel = document.getElementById('m' + i);
+    mel.textContent = m.fout || '!! TOEGANG GEWEIGERD';
     log('Ongeldige code voor dossier 0' + (i + 1) + ': ' + waarde, 'rood');
+    if (m.tips && m.tips.length) {      /* elke foute ingave geeft de volgende tip; daarna blijft de laatste staan */
+      fouten[i] = (fouten[i] || 0) + 1;
+      const k = Math.min(fouten[i], m.tips.length);
+      const tip = document.createElement('div');
+      tip.className = 'tip'; tip.textContent = 'TIP ' + k + ': ' + m.tips[k - 1];
+      mel.appendChild(tip);
+      log('Tip ' + k + ' voor dossier 0' + (i + 1) + ' vrijgegeven.', 'geel');
+    }
     piep(140, .35, 'sawtooth');
     inp.select();
   }

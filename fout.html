@@ -103,7 +103,7 @@ function speurder() {
   h += '</div><div class="teller">' + gekozen.length + ' / ' + FOUT.aantal + ' aangeduid</div>' +
     '<button onclick="controleer()">Controleer</button><div class="melding">' + melding + '</div>';
   for (let t = 0; t < tipsOpen; t++) h += '<div class="hint">💡 ' + FOUT.tips[t] + '</div>';
-  if (tipsOpen < FOUT.tips.length) h += '<button class="stil" onclick="tip()">Tip ' + (tipsOpen + 1) + ' (kost één kerstliedje)</button>';
+  if (tipsOpen < FOUT.tips.length) h += '<button class="stil" onclick="tip()">Tip ' + (tipsOpen + 1) + '</button>';
   return h + '</div>';
 }
 

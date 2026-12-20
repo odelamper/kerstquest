@@ -112,7 +112,7 @@ function teken() {
       '<input id="antwoord" autocomplete="off" spellcheck="false" placeholder="ANTWOORD">' +
       '<button onclick="controleer()">[ CONTROLEER ]</button><div class="melding">' + fout + '</div>';
     if (tipOpen) h += '<div class="hint">TIP: ' + r.tip + '</div>';
-    else h += '<button onclick="tipOpen=true;teken()">[ TIP // KOST EEN KERSTLIEDJE ]</button>';
+    else h += '<button onclick="tipOpen=true;teken()">[ TIP ]</button>';
   }
   h += '</div></div><div class="wissel">Agent ' + wie + ' · <a href="#" onclick="wissel();return false">andere agent</a></div>';
   app.innerHTML = h;

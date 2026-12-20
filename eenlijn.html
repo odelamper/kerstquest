@@ -135,7 +135,7 @@ function teken() {
   if (!klaar()) {
     h += '<div class="rij"><button class="stil" onclick="terug()">↶ Laatste weg</button><button class="stil" onclick="opnieuw()">Opnieuw</button></div>';
     for (let t = 0; t < tipsOpen; t++) h += '<div class="hint">💡 Tip ' + (t + 1) + ': ' + LIJN.tips[t] + '</div>';
-    if (tipsOpen < LIJN.tips.length) h += '<button class="stil" onclick="tipsOpen++;teken()">Tip ' + (tipsOpen + 1) + ' (kost één kerstliedje)</button>';
+    if (tipsOpen < LIJN.tips.length) h += '<button class="stil" onclick="tipsOpen++;teken()">Tip ' + (tipsOpen + 1) + '</button>';
   }
   app.innerHTML = h + '</div>';
 }

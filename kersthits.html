@@ -145,7 +145,7 @@ function teken() {
     '<div class="paneel"><div class="titel">JOUW CIJFER</div><div class="inhoud"><div class="cijfer">' + l.cijfer + '</div>' +
     '<div class="klein">Leg je gsm met dit cijfer op de juiste plaats in de rij.</div></div></div>';
   for (let t = 0; t < tipsOpen; t++) h += '<div class="hint">TIP ' + (t + 1) + ': ' + TIPS[t] + '</div>';
-  if (tipsOpen < TIPS.length) h += '<button onclick="tipsOpen++;teken()">[ TIP ' + (tipsOpen + 1) + ' // KOST EEN KERSTLIEDJE ]</button>';
+  if (tipsOpen < TIPS.length) h += '<button onclick="tipsOpen++;teken()">[ TIP ' + (tipsOpen + 1) + ' ]</button>';
   h += '<div class="wissel">Agent ' + wie + ' · <a href="#" onclick="wissel();return false">andere agent</a></div>';
   app.innerHTML = h;
   if (speler) speler.pause();
