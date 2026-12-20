@@ -78,6 +78,50 @@
   .finale-in input{background:#000;border:2px solid var(--g);color:var(--g);font:inherit;font-size:2rem;letter-spacing:14px;width:300px;text-align:center;padding:6px;outline:none}
   .finale-in .start{margin-top:0}
   .finale-fout{color:var(--rood);min-height:1.4em;margin-top:10px;font-size:1.1rem}
+  /* eindspel: wazige foto's */
+  #eind{position:fixed;inset:0;background:#020804;z-index:45;display:grid;grid-template-rows:auto 1fr;padding:10px;gap:10px}
+  #eind.verborgen{display:none}
+  #eind .ekop{display:flex;gap:18px;align-items:center;background:var(--g);color:#001a07;padding:6px 14px;font-size:1.1rem}
+  #eind .ekop b{font-size:1.35rem;letter-spacing:2px}
+  #eind .ekop .rechts{margin-left:auto}
+  #eind .emid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px;min-height:0}
+  #eind .epan{border:2px solid var(--g);display:flex;flex-direction:column;min-height:0;background:rgba(10,40,18,.25)}
+  #eind .etit{background:var(--g);color:#001a07;padding:4px 10px;display:flex;justify-content:space-between}
+  #eind .ein{padding:12px;min-height:0;flex:1;display:flex;flex-direction:column;overflow:auto}
+  #eind .fotokader{position:relative;flex:1;min-height:0;overflow:hidden;background:#000;border:1px solid var(--g2)}
+  #eind .fotokader img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  #eind .raster{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(57,255,106,.06) 1px,transparent 1px) 0 0/100% 24px,linear-gradient(90deg,rgba(57,255,106,.06) 1px,transparent 1px) 0 0/24px 100%}
+  #eind .scan{position:absolute;left:0;right:0;height:3px;background:rgba(57,255,106,.55);box-shadow:0 0 14px var(--g);top:0;animation:escan 2.4s linear infinite}
+  @keyframes escan{to{top:100%}}
+  #eind .ontsleuteld .scan{display:none}
+  #eind .estatus{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:1.15rem}
+  #eind .ebalk{flex:1;margin:0 14px;height:14px;border:1px solid var(--g);position:relative}
+  #eind .ebalk div{position:absolute;inset:0;width:0;background:var(--g)}
+  #eind .vraag{font-size:1.5rem;line-height:1.35;margin:4px 0 14px;color:var(--geel)}
+  #eind .knoppen{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #eind button{background:transparent;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.3rem;padding:14px 10px;cursor:pointer;letter-spacing:2px}
+  #eind button:hover:not(:disabled){background:var(--g);color:#001a07}
+  #eind button:disabled{opacity:.35;cursor:default}
+  #eind button.fout{border-color:var(--rood);color:var(--rood);opacity:1;text-decoration:line-through}
+  #eind .beloning{margin-top:16px;border:1px solid var(--g2);padding:10px}
+  #eind .beloning div{display:flex;justify-content:space-between;padding:4px 0;opacity:.45}
+  #eind .beloning div.nu{opacity:1;color:var(--geel)}
+  #eind .emelding{min-height:1.5em;margin-top:10px;font-size:1.15rem;text-align:center}
+  #eind .emelding.rood{color:var(--rood)}
+  #eind .keuze{display:grid;gap:10px;margin-top:10px}
+  #eind .keuze button{font-size:1.1rem;text-align:left}
+  #eind .kaartje{border:2px solid var(--geel);color:var(--geel);padding:12px;margin-top:10px;font-size:1.3rem;text-align:center;animation:eop .5s}
+  #eind .kaartje.vals{border-color:var(--rood);color:var(--rood)}
+  #eind .kaartje small{display:block;font-size:.85rem;opacity:.8;margin-bottom:4px}
+  @keyframes eop{from{transform:scale(.8);opacity:0}}
+  #eind .verder{margin-top:auto}
+  #eind .tekst{font-size:1.2rem;line-height:1.5}
+  #eind .overzicht{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0}
+  #eind .overzicht div{border:2px solid var(--g2);padding:10px 4px;text-align:center;font-size:1rem}
+  #eind .overzicht div b{display:block;font-size:2.2rem;letter-spacing:4px;margin-top:6px}
+  #eind .overzicht div.bekend{border-color:var(--geel);color:var(--geel)}
+  #eind .leider{margin-top:18px;font-size:.9rem;opacity:.5}
+  #eind .leider input{background:#000;border:1px solid var(--g2);color:var(--g);font:inherit;width:120px;letter-spacing:4px;text-align:center}
   .slotlijst{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:20px}
   .slot{border:2px solid var(--geel);padding:12px 18px;color:var(--geel)}
   .slot b{display:block;font-size:2.6rem;letter-spacing:8px;margin-top:6px;text-shadow:0 0 12px var(--geel)}
@@ -119,13 +163,19 @@
   <div class="start verborgen" id="startknop">[ START OPERATIE ]</div>
 </div>
 
-<div class="overlay verborgen" id="finale">
-  <h2>ALLE FRAGMENTEN ONTVANGEN</h2>
-  <p>Negen fragmenten liggen in het dossier. Maar opgelet, agenten: een dubbelagent heeft vier valse codes tussen de echte gestoken. Slechts vijf dossiers zijn echt.</p>
-  <p>Scan de laatste QR-code. Elk van de vier agenten krijgt één aanwijzing. Samen vinden jullie de <b>vijf nummers van de echte dossiers</b>, in de volgorde van slot 1 tot slot 5.</p>
-  <div class="finale-in"><input id="finalecode" maxlength="5" autocomplete="off" placeholder="_____"><div class="start" onclick="controleerFinale()">[ ONTMASKER ]</div></div>
-  <div class="finale-fout" id="finalefout"></div>
-  <div class="start" style="border-width:1px;font-size:1rem" onclick="sluitFinale()">[ TERUG NAAR HET DOSSIER ]</div>
+<div id="eind" class="verborgen">
+  <div class="ekop"><b>KQ-TERMINAL</b><span>// EINDSPEL: DE DUBBELAGENT</span><span class="rechts" id="eteller"></span></div>
+  <div class="emid">
+    <div class="epan"><div class="etit"><span>ONDERSCHEPT BEELD</span><span id="escherpte">SCHERPTE 0%</span></div>
+      <div class="ein">
+        <div class="fotokader" id="ekader"><img id="efoto" alt="Onderschept beeld" style="filter:blur(60px) grayscale(1)"><div class="raster"></div><div class="scan"></div></div>
+        <div class="estatus"><span id="etijd">0.0 s</span><div class="ebalk"><div id="etijdbalk"></div></div><span id="esterren">★★</span></div>
+      </div>
+    </div>
+    <div class="epan"><div class="etit"><span id="erechtstitel">OPDRACHT</span><span>INLICHTINGEN</span></div>
+      <div class="ein" id="erechts"></div>
+    </div>
+  </div>
 </div>
 
 <div class="overlay verborgen" id="slotscherm">
@@ -158,7 +208,22 @@ const MISSIES = [
 
 /* FINALE: de nummers van de 5 echte dossiers, in de volgorde van slot 1 tot 5.
    Slot 1 = fragment van dossier 6, slot 2 = dossier 2, slot 3 = dossier 9, slot 4 = dossier 3, slot 5 = dossier 8. */
-const FINALE = { code: '62938' };
+const FINALE = { code: '62938' };   /* ook de noodcode voor de spelleider op het overzichtsscherm */
+
+/* EINDSPEL: na de 9e code verschijnen wazige foto's. Hoe sneller ze het juiste antwoord kiezen,
+   hoe meer inlichtingen: welk dossier vals is, of welk dossier welk slot opent.
+   Per foto: het bestand, de vraag, vier antwoorden en het nummer van het juiste (0 = het eerste). */
+const RONDES = [
+  { foto: 'eindronde/foto1.jpg', vraag: 'Wie is de 4de chef van links?', opties: ['Camie', 'Alicia', 'Amelie', 'Delphine'], juist: 1 }
+  /* foto 2 tot 5 komen hier, in dezelfde vorm */
+];
+const EDUUR = 35;              /* na zoveel seconden is een foto volledig scherp */
+const TRAPPEN = [              /* hoe sneller, hoe meer inlichtingen */
+  { tot: 10, aantal: 2, tekst: '0 tot 10 s' },
+  { tot: 25, aantal: 1, tekst: '10 tot 25 s' },
+  { tot: 999, aantal: 0, tekst: 'na 25 s' }
+];
+const ESTRAF = 5;              /* seconden erbij bij een fout antwoord */
 
 /* TESTMODUS: terminal.html?test opent alle 9 dossiers, terminal.html?test=8 de eerste 8 (dan tik je zelf de laatste code in).
    In testmodus wordt een aparte opslag gebruikt: het echte spel blijft onaangeroerd. */
@@ -166,11 +231,12 @@ const PARAMS = new URLSearchParams(location.search);
 const TEST = PARAMS.has('test') ? Math.max(0, Math.min(9, parseInt(PARAMS.get('test'), 10) || (PARAMS.get('test') === '0' ? 0 : 9))) : null;
 const OPSLAG = TEST === null ? 'kq_terminal_v1' : 'kq_terminal_test';
 let open = [], ontmaskerd = false, bestandHandle = null, laatstOpgeslagen = null;
-try { const o = JSON.parse(localStorage.getItem(OPSLAG) || '{}'); open = o.open || []; ontmaskerd = !!o.ontmaskerd; } catch (e) {}
-if (TEST !== null) { open = Array.from({ length: TEST }, (_, i) => i); ontmaskerd = false; }
-if (PARAMS.has('reset')) { open = []; ontmaskerd = false; bewaar(); }
+let eind = { ronde: 0, tegoed: 0, vals: [], koppel: {}, gestart: false };
+try { const o = JSON.parse(localStorage.getItem(OPSLAG) || '{}'); open = o.open || []; ontmaskerd = !!o.ontmaskerd; if (o.eind) eind = Object.assign(eind, o.eind); } catch (e) {}
+if (TEST !== null) { open = Array.from({ length: TEST }, (_, i) => i); ontmaskerd = false; eind = { ronde: 0, tegoed: 0, vals: [], koppel: {}, gestart: false }; }
+if (PARAMS.has('reset')) { open = []; ontmaskerd = false; eind = { ronde: 0, tegoed: 0, vals: [], koppel: {}, gestart: false }; bewaar(); }
 /* Opslaan: altijd in de browser (localStorage, overleeft herstarten), en optioneel ook in een bestand op de laptop. */
-function stand() { return { spel: 'kerstquest-terminal', open: open, ontmaskerd: ontmaskerd, tijd: new Date().toISOString() }; }
+function stand() { return { spel: 'kerstquest-terminal', open: open, ontmaskerd: ontmaskerd, eind: eind, tijd: new Date().toISOString() }; }
 function bewaar() {
   const s = stand();
   try { localStorage.setItem(OPSLAG, JSON.stringify(s)); laatstOpgeslagen = new Date(); } catch (e) {}
@@ -211,7 +277,7 @@ function herstel(inp) {
     try {
       const s = JSON.parse(r.result);
       if (s.spel !== 'kerstquest-terminal' || !Array.isArray(s.open)) throw 0;
-      open = s.open.filter(i => i >= 0 && i < MISSIES.length); ontmaskerd = !!s.ontmaskerd;
+      open = s.open.filter(i => i >= 0 && i < MISSIES.length); ontmaskerd = !!s.ontmaskerd; if (s.eind) eind = Object.assign({ ronde: 0, tegoed: 0, vals: [], koppel: {}, gestart: false }, s.eind);
       bewaar(); tekenDossiers();
       document.getElementById('opstart').classList.add('verborgen');
       document.getElementById('finaleknop').classList.toggle('verborgen', open.length < 9);
@@ -333,11 +399,9 @@ function tekenDossiers() {
     const nr = 'DOSSIER 0' + (i + 1);
     if (open.includes(i)) {
       let stempel = 'ONTSLEUTELD';
-      if (ontmaskerd) {
-        const plek = FINALE.code.indexOf(String(i + 1));
-        if (plek >= 0) { d.className += ' echt'; stempel = 'SLOT ' + (plek + 1); }
-        else { d.className += ' vals'; stempel = 'VERVALST'; }
-      }
+      const k = kennis(i);
+      if (k === 'vals') { d.className += ' vals'; stempel = 'VERVALST'; }
+      else if (k) { d.className += ' echt'; stempel = 'SLOT ' + k; }
       d.innerHTML = '<div class="groot">' + (i + 1) + '</div><div class="nr">' + nr + '</div><div class="naam">' + m.naam + '</div>' +
         '<div class="stempel">' + stempel + '</div><div class="fragment">' + m.fragment + '</div>';
     } else {
@@ -411,34 +475,163 @@ function onthul(i) {
   }
 }
 
-/* ---------- finale ---------- */
-function openFinale() {
-  if (ontmaskerd) { toonSloten(); return; }
-  document.getElementById('finale').classList.remove('verborgen');
-  setTimeout(() => document.getElementById('finalecode').focus(), 50);
+/* ---------- finale: eindspel met wazige foto's ---------- */
+const ECHT = FINALE.code.split('').map(Number);                              /* dossiernummers, slot 1 tot 5 */
+const VALSE = MISSIES.map((m, i) => i + 1).filter(n => !ECHT.includes(n));    /* dossiernummers van de valse */
+/* wat weten de agenten over dossier i (0 tot 8)? 'vals', een slotnummer, of null */
+function kennis(i) {
+  const n = i + 1;
+  if (ontmaskerd) { const p = ECHT.indexOf(n); return p >= 0 ? p + 1 : 'vals'; }
+  if (eind.vals.includes(n)) return 'vals';
+  return eind.koppel[n] || null;
 }
-function sluitFinale() { document.getElementById('finale').classList.add('verborgen'); }
-document.getElementById('finalecode').addEventListener('keydown', e => { if (e.key === 'Enter') controleerFinale(); });
-function controleerFinale() {
-  const inp = document.getElementById('finalecode'), w = norm(inp.value);
-  if (w === FINALE.code) {
-    ontmaskerd = true; bewaar(); sluitFinale();
-    log('DUBBELAGENT ONTMASKERD. 4 dossiers vervalst.', 'geel');
-    /* valse dossiers een voor een rood, daarna de echte in volgorde geel */
-    const vals = MISSIES.map((m, i) => i).filter(i => !FINALE.code.includes(String(i + 1)));
-    vals.forEach((i, k) => setTimeout(() => {
-      const d = document.getElementById('dossier' + i); d.className = 'dossier open vals';
-      d.querySelector('.stempel').textContent = 'VERVALST'; piep(160, .3, 'sawtooth');
-    }, 500 + k * 600));
-    FINALE.code.split('').forEach((c, k) => setTimeout(() => {
-      const i = Number(c) - 1, d = document.getElementById('dossier' + i); d.className = 'dossier open echt';
-      d.querySelector('.stempel').textContent = 'SLOT ' + (k + 1); piep(700 + k * 120, .2);
-    }, 500 + vals.length * 600 + 400 + k * 700));
-    setTimeout(toonSloten, 500 + vals.length * 600 + 400 + 5 * 700 + 1200);
-  } else {
-    document.getElementById('finalefout').textContent = '!! FOUT. De dubbelagent lacht in zijn vuistje. Probeer opnieuw.';
-    log('Ongeldige finalecode: ' + w, 'rood'); piep(140, .4, 'sawtooth'); inp.select();
+function aantalKoppel() { return Object.keys(eind.koppel).length; }
+function allesBekend() { return ontmaskerd || aantalKoppel() === 5; }
+function afleiden() {
+  /* vijf koppelingen bekend: de rest is vals. Vier valse en vier koppelingen: de laatste volgt vanzelf. */
+  if (aantalKoppel() === 5) { eind.vals = VALSE.slice(); return; }
+  if (eind.vals.length === 4 && aantalKoppel() === 4) {
+    const n = ECHT.find(x => !eind.koppel[x]); eind.koppel[n] = ECHT.indexOf(n) + 1;
+    eind.vals = VALSE.slice();
   }
+}
+const efoto = () => document.getElementById('efoto'), erechts = () => document.getElementById('erechts');
+let estart = 0, estraf = 0, eloopt = false, egekozen = [], egeblokkeerd = false, ebeloning = 0, ekaartjes = [];
+
+function openFinale() {
+  if (allesBekend()) { toonSloten(); return; }
+  document.getElementById('eind').classList.remove('verborgen');
+  if (!eind.gestart) return toonEindIntro();
+  if (eind.tegoed > 0) return toonInlichtingen(true);
+  if (eind.ronde < RONDES.length) return toonRondeStart();
+  toonOverzicht();
+}
+function sluitFinale() { eloopt = false; document.getElementById('eind').classList.add('verborgen'); tekenDossiers(); }
+function eKop() {
+  document.getElementById('eteller').textContent = eind.ronde < RONDES.length ? 'FOTO ' + (eind.ronde + 1) + ' / ' + RONDES.length : 'OVERZICHT';
+}
+function resetFoto(src) {
+  const f = efoto(); if (src) f.src = encodeURI(src);
+  f.style.transition = ''; f.style.filter = 'blur(60px) grayscale(1)';
+  document.getElementById('ekader').classList.remove('ontsleuteld');
+  document.getElementById('escherpte').textContent = 'SCHERPTE 0%';
+  document.getElementById('etijd').textContent = '0.0 s';
+  document.getElementById('etijdbalk').style.width = '0';
+  document.getElementById('esterren').textContent = '★★';
+}
+function toonEindIntro() {
+  eKop(); resetFoto(RONDES[0] && RONDES[0].foto);
+  document.getElementById('erechtstitel').textContent = 'ALLE FRAGMENTEN ONTVANGEN';
+  erechts().innerHTML = '<div class="tekst"><p>Negen fragmenten liggen in het dossier. Maar opgelet, agenten: een dubbelagent heeft <b>vier valse codes</b> tussen de echte gestoken. Slechts vijf dossiers openen een slot.</p>' +
+    '<p>De vijand stuurt ' + RONDES.length + ' versleutelde beelden. Ze worden langzaam scherper. Wie het juiste antwoord kiest, krijgt inlichtingen: <b>hoe sneller, hoe meer</b>.</p>' +
+    '<p>Een fout antwoord kost ' + ESTRAF + ' seconden.</p></div>' +
+    '<button class="verder" onclick="eind.gestart=true;bewaar();toonRondeStart()">[ START HET EINDSPEL ]</button>';
+}
+function toonRondeStart() {
+  const r = RONDES[eind.ronde]; eKop(); resetFoto(r.foto);
+  document.getElementById('erechtstitel').textContent = 'BEELD ' + (eind.ronde + 1);
+  erechts().innerHTML = '<div class="tekst"><p>Klaar voor beeld ' + (eind.ronde + 1) + ' van ' + RONDES.length + '?</p><p>Kijk goed. De vraag verschijnt zodra de ontsleuteling start.</p></div>' +
+    '<button class="verder" onclick="beginRonde()">[ START ONTSLEUTELING ]</button>';
+}
+function etrap(t) { return TRAPPEN.find(x => t < x.tot); }
+function everstreken() { return (performance.now() - estart) / 1000 + estraf; }
+function beginRonde() {
+  estart = performance.now(); estraf = 0; eloopt = true; egekozen = []; egeblokkeerd = false;
+  piep(520, .15); tekenVraag(); animeerEind();
+}
+function animeerEind() {
+  if (!eloopt) return;
+  const t = everstreken(), f = Math.min(1, t / EDUUR), e = 1 - Math.pow(1 - f, 2.2);
+  efoto().style.filter = 'blur(' + (60 * (1 - e)).toFixed(1) + 'px) grayscale(' + (1 - e).toFixed(2) + ')';
+  document.getElementById('escherpte').textContent = 'SCHERPTE ' + Math.round(e * 100) + '%';
+  document.getElementById('etijd').textContent = t.toFixed(1) + ' s';
+  document.getElementById('etijdbalk').style.width = (f * 100) + '%';
+  const tr = etrap(t);
+  document.getElementById('esterren').textContent = tr.aantal ? '★'.repeat(tr.aantal) : 'GEEN BONUS';
+  document.querySelectorAll('#eind .beloning div').forEach((d, k) => d.classList.toggle('nu', TRAPPEN[k] === tr));
+  requestAnimationFrame(animeerEind);
+}
+function tekenVraag(melding) {
+  const r = RONDES[eind.ronde];
+  erechts().innerHTML = '<div class="vraag">' + r.vraag + '</div><div class="knoppen">' +
+    r.opties.map((o, i) => '<button onclick="eAntwoord(' + i + ')"' + (egekozen.includes(i) ? ' class="fout" disabled' : '') +
+      (egeblokkeerd ? ' disabled' : '') + '>' + o + '</button>').join('') + '</div>' +
+    '<div class="emelding rood">' + (melding || '') + '</div>' +
+    '<div class="beloning">' + TRAPPEN.map(t => '<div><span>' + t.tekst + '</span><span>' +
+      (t.aantal ? t.aantal + ' inlichting' + (t.aantal > 1 ? 'en' : '') : 'geen inlichting') + '</span></div>').join('') + '</div>';
+}
+function eAntwoord(i) {
+  if (!eloopt || egeblokkeerd) return;
+  const r = RONDES[eind.ronde];
+  if (i === r.juist) {
+    eloopt = false; ebeloning = etrap(everstreken()).aantal; const tijd = everstreken();
+    const f = efoto(); f.style.transition = 'filter .6s'; f.style.filter = 'none';
+    document.getElementById('ekader').classList.add('ontsleuteld');
+    document.getElementById('escherpte').textContent = 'ONTSLEUTELD';
+    piep(660, .12); setTimeout(() => piep(990, .25), 130);
+    log('Beeld ' + (eind.ronde + 1) + ' ontsleuteld na ' + tijd.toFixed(1) + ' s: ' + ebeloning + ' inlichting(en).', 'geel');
+    eind.ronde++; eind.tegoed = allesBekend() ? 0 : ebeloning; ekaartjes = [];
+    erechts().dataset.titel = 'JUIST: ' + r.opties[r.juist].toUpperCase();
+    erechts().dataset.tijd = tijd.toFixed(1);
+    bewaar(); toonInlichtingen();
+  } else {
+    egekozen.push(i); estraf += ESTRAF; egeblokkeerd = true; piep(140, .35, 'sawtooth');
+    tekenVraag('!! FOUT. +' + ESTRAF + ' SECONDEN STRAF');
+    setTimeout(() => { egeblokkeerd = false; tekenVraag('!! FOUT. +' + ESTRAF + ' SECONDEN STRAF'); }, 1500);
+  }
+}
+function toonInlichtingen(hervat) {
+  eKop();
+  if (hervat) { erechts().dataset.titel = 'INLICHTINGEN'; erechts().dataset.tijd = ''; ekaartjes = []; }
+  let h = '<div class="vraag">' + (erechts().dataset.titel || '') + '</div>';
+  if (erechts().dataset.tijd) h += '<div class="tekst">Ontsleuteld na ' + erechts().dataset.tijd + ' s. ' +
+    (ebeloning ? 'Beloning: ' + ebeloning + ' inlichting' + (ebeloning > 1 ? 'en' : '') + '.' : 'Geen inlichting. Sneller zijn bij het volgende beeld!') + '</div>';
+  ekaartjes.forEach(k => h += k);
+  if (eind.tegoed > 0 && !allesBekend()) {
+    const nogVals = VALSE.some(n => !eind.vals.includes(n)), nogKoppel = aantalKoppel() < 5;
+    h += '<div class="emelding">Kies een inlichting (nog ' + eind.tegoed + '):</div><div class="keuze">' +
+      '<button onclick="eKies(\'vals\')"' + (nogVals ? '' : ' disabled') + '>🔴 ONTMASKER een vals dossier</button>' +
+      '<button onclick="eKies(\'koppel\')"' + (nogKoppel ? '' : ' disabled') + '>🟢 KOPPEL een dossier aan een slot</button></div>';
+  } else if (eind.ronde < RONDES.length && !allesBekend()) {
+    h += '<button class="verder" onclick="toonRondeStart()">[ VOLGEND BEELD ]</button>';
+  } else {
+    h += '<button class="verder" onclick="toonOverzicht()">[ NAAR HET OVERZICHT ]</button>';
+  }
+  erechts().innerHTML = h;
+}
+function eKies(soort) {
+  if (eind.tegoed <= 0) return;
+  if (soort === 'vals') {
+    const n = VALSE.find(x => !eind.vals.includes(x)); if (!n) return;
+    eind.vals.push(n); piep(160, .3, 'sawtooth');
+    ekaartjes.push('<div class="kaartje vals"><small>ONTMASKERING</small>DOSSIER 0' + n + ' IS VALS</div>');
+    log('Inlichting: dossier 0' + n + ' is vervalst.', 'rood');
+  } else {
+    const slot = [1, 2, 3, 4, 5].find(s => !Object.values(eind.koppel).includes(s)); if (!slot) return;
+    const n = ECHT[slot - 1]; eind.koppel[n] = slot; piep(900, .2);
+    ekaartjes.push('<div class="kaartje"><small>KOPPELING</small>DOSSIER 0' + n + ' OPENT SLOT ' + slot + '</div>');
+    log('Inlichting: dossier 0' + n + ' opent slot ' + slot + '.', 'geel');
+  }
+  eind.tegoed--; afleiden(); if (allesBekend()) eind.tegoed = 0;
+  bewaar(); toonInlichtingen();
+}
+function toonOverzicht() {
+  eloopt = false; eKop(); resetFoto();
+  document.getElementById('ekader').classList.add('ontsleuteld');
+  document.getElementById('erechtstitel').textContent = 'OVERZICHT';
+  if (allesBekend()) { sluitFinale(); toonSloten(); return; }
+  const bekendeSloten = [1, 2, 3, 4, 5].map(s => { const n = ECHT[s - 1]; return eind.koppel[n] ? MISSIES[n - 1].fragment : null; });
+  let h = '<div class="vraag">WAT JULLIE WETEN</div><div class="overzicht">' +
+    bekendeSloten.map((f, k) => '<div class="' + (f ? 'bekend' : '') + '">SLOT ' + (k + 1) + '<b>' + (f || '???') + '</b></div>').join('') + '</div>' +
+    '<div class="tekst">' + (eind.vals.length ? 'Vervalst: dossier ' + eind.vals.map(n => '0' + n).join(', ') + '. ' : '') +
+    'De andere fragmenten staan in het dossier. Probeer ze uit op de sloten die nog open moeten.</div>' +
+    '<button class="verder" onclick="sluitFinale()">[ TOON HET DOSSIER ]</button>' +
+    '<div class="leider">Spelleider: <input id="leidercode" maxlength="5" autocomplete="off" onkeydown="if(event.key===\'Enter\')leiderCode()"></div>';
+  erechts().innerHTML = h;
+}
+function leiderCode() {
+  if (norm(document.getElementById('leidercode').value) !== FINALE.code) return;
+  ontmaskerd = true; bewaar(); log('DUBBELAGENT ONTMASKERD door de spelleider.', 'geel'); sluitFinale(); toonSloten();
 }
 function toonSloten() {
   document.getElementById('slotlijst').innerHTML = FINALE.code.split('').map((c, k) =>
