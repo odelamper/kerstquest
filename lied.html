@@ -3,117 +3,148 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kerstquest: maak het lied af</title>
+<title>Operatie Kerstster: het kerstlied</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
-  :root{--groen:#0f3d2e;--donker:#0a2a20;--rood:#c0392b;--goud:#e6c36a;--licht:#f7f3e8}
+  :root{--g:#39ff6a;--g2:#1fbf48;--bg:#020804;--rood:#ff3b3b;--geel:#e6ff5a}
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--donker);color:var(--licht);min-height:100vh}
-  #app{max-width:600px;margin:0 auto;padding:20px 16px 60px}
-  h1{font-size:1.7rem;margin:8px 0 4px;color:var(--goud);text-align:center}
-  p{line-height:1.5;margin:8px 0}
-  .sub{text-align:center;opacity:.8;margin-bottom:20px}
-  .kaart{background:var(--groen);border:1px solid rgba(230,195,106,.35);border-radius:14px;padding:16px;margin:14px 0}
-  .rol{display:inline-block;background:var(--rood);border-radius:999px;padding:3px 12px;font-size:.85rem;margin-bottom:8px}
-  button{font:inherit;font-weight:600;background:var(--goud);color:#2b2100;border:0;border-radius:10px;padding:14px 16px;cursor:pointer;width:100%;margin-top:10px}
-  button.stil{background:transparent;color:var(--licht);border:1px solid rgba(247,243,232,.4);font-weight:500;text-align:left;line-height:1.4}
-  button.fout{background:#5a1f1a;color:#ffb3a7;border:1px solid #ffb3a7;text-align:left}
-  button.speel{font-size:1.4rem;padding:22px}
-  .balk{height:10px;background:var(--donker);border-radius:99px;overflow:hidden;margin-top:14px}
-  .balk div{height:100%;width:0;background:var(--goud);transition:width .25s linear}
-  .tijd{text-align:center;opacity:.8;margin-top:6px;font-variant-numeric:tabular-nums}
-  .stop{text-align:center;font-size:1.3rem;font-weight:700;color:var(--goud);margin-top:12px}
-  .code{font-size:2.2rem;font-weight:800;letter-spacing:6px;color:var(--goud);text-align:center;background:var(--donker);border-radius:10px;padding:14px;margin-top:10px}
-  .melding{text-align:center;min-height:1.4em;margin-top:10px;color:#ffb3a7}
-  .wissel{margin-top:30px;text-align:center;font-size:.85rem;opacity:.7}
-  .wissel a{color:var(--licht)}
+  body{margin:0;background:var(--bg);color:var(--g);font-family:"Share Tech Mono",Consolas,"Courier New",monospace;min-height:100vh}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+  #app{max-width:560px;margin:0 auto;padding:20px 16px 50px}
+  .kop{background:var(--g);color:#001a07;padding:6px 12px;letter-spacing:2px;display:flex;justify-content:space-between}
+  h1{font-size:1.6rem;letter-spacing:3px;text-align:center;margin:22px 0 6px;text-shadow:0 0 10px var(--g)}
+  p{line-height:1.5}
+  .paneel{border:2px solid var(--g);margin-top:16px}
+  .paneel .titel{background:var(--g);color:#001a07;padding:4px 10px;letter-spacing:1px}
+  .paneel .inhoud{padding:14px}
+  button{display:block;width:100%;margin-top:12px;background:transparent;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.2rem;padding:14px;letter-spacing:3px;cursor:pointer}
+  button:active{background:var(--g);color:#001a07}
+  button:disabled{opacity:.4}
+  .regel{border-left:3px solid var(--g2);padding-left:10px;margin:8px 0}
+  .ploeg{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.95rem;margin-top:8px}
+  .ploeg .ik{color:var(--geel)}
+  .golf{display:flex;gap:5px;align-items:flex-end;justify-content:center;height:70px;margin-top:6px}
+  .golf span{width:10px;background:var(--g);height:8px;box-shadow:0 0 8px var(--g)}
+  .speelt .golf span{animation:op .9s ease-in-out infinite}
+  .golf span:nth-child(2){animation-delay:.1s}.golf span:nth-child(3){animation-delay:.25s}.golf span:nth-child(4){animation-delay:.4s}
+  .golf span:nth-child(5){animation-delay:.15s}.golf span:nth-child(6){animation-delay:.35s}.golf span:nth-child(7){animation-delay:.05s}
+  @keyframes op{0%,100%{height:8px}50%{height:66px}}
+  .balk{height:10px;border:1px solid var(--g);margin-top:12px;position:relative}
+  .balk div{position:absolute;inset:0;width:0;background:var(--g)}
+  .klein{text-align:center;opacity:.75;font-size:.9rem;margin-top:6px}
+  .stop{text-align:center;font-size:1.3rem;color:var(--geel);margin-top:12px}
+  .fragment{font-size:1.25rem;line-height:1.6;color:var(--geel);border:1px dashed var(--geel);padding:14px;text-align:center}
+  .code{font-size:2.6rem;letter-spacing:10px;text-align:center;margin-top:6px}
+  .melding{text-align:center;color:var(--rood);min-height:1.3em;margin-top:8px}
+  .wissel{text-align:center;margin-top:26px;font-size:.85rem;opacity:.6}
+  .wissel a{color:var(--g)}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
-/* Instellingen.
-   muziek: pad naar het mp3-bestand in de repo (of een volledige link).
-   stopNa: aantal seconden waarna het lied stopt.
-   opties: vul hier zelf de tekstfragmenten in; "juist" = plaats van het juiste fragment (0 = het eerste). */
+/* ==================================================================
+   INSTELLINGEN
+   muziek:   het mp3-bestand in de repo
+   stopNa:   aantal seconden waarna het lied stopt
+   maxKeer:  hoe vaak de luisteraar het fragment mag afspelen
+   De drie tekstfragmenten vul je zelf in. Elk fragment heeft een eigen code.
+   Alleen de code bij het juiste fragment (3618) werkt op de terminal, bij dossier 02.
+   ================================================================== */
 const LIED = {
   muziek: "1 - 08 - It's Gonna Be A Cold, Cold Christmas.mp3",
   stopNa: 53,
-  opties: [
-    'Tekstfragment 1 (vul zelf in)',
-    'Tekstfragment 2 (vul zelf in)',
-    'Tekstfragment 3 (vul zelf in)',
-    'Tekstfragment 4 (vul zelf in)'
-  ],
-  juist: 2,
-  code: '3618'
+  maxKeer: 3
+};
+const ROLLEN = {
+  Elias:  { rol: 'LUISTERAAR' },
+  Camie:  { rol: 'TEKSTHOUDER', fragment: 'Tekstfragment A (vul zelf in)', code: '3681' },
+  Mathis: { rol: 'TEKSTHOUDER', fragment: 'Tekstfragment B (vul zelf in)', code: '3618' },
+  Loic:   { rol: 'TEKSTHOUDER', fragment: 'Tekstfragment C (vul zelf in)', code: '8163' }
 };
 
 const app = document.getElementById('app');
-let rol = new URLSearchParams(location.search).get('wie');
-let fout = [], opgelost = false, speler = null, gestopt = false, probleem = false, eigenBestand = null;
+let wie = new URLSearchParams(location.search).get('wie');
+try { if (!wie) wie = localStorage.getItem('kq_agent'); } catch (e) {}
+let speler = null, bezig = false, gestopt = false, probleem = false, eigenBestand = null, keer = 0;
+try { keer = Number(localStorage.getItem('kq_lied_keer') || 0); } catch (e) {}
 
-function kies(r) { rol = r; teken(); }
-function wissel() { if (speler) speler.pause(); rol = null; fout = []; opgelost = false; gestopt = false; teken(); }
+function kies(n) { if (speler) speler.pause(); wie = n; try { localStorage.setItem('kq_agent', n); } catch (e) {} teken(); }
+function wissel() { if (speler) speler.pause(); wie = null; try { localStorage.removeItem('kq_agent'); } catch (e) {} teken(); }
 
+/* ---------- afspelen (alleen de luisteraar) ---------- */
 function speel() {
+  if (bezig || keer >= LIED.maxKeer) return;
   if (!speler) {
     speler = new Audio(eigenBestand || encodeURI(LIED.muziek));
     speler.addEventListener('timeupdate', () => {
       const t = speler.currentTime;
-      if (t >= LIED.stopNa) { speler.pause(); speler.currentTime = LIED.stopNa; gestopt = true; teken(); return; }
+      if (t >= LIED.stopNa) { stop(); return; }
       const b = document.getElementById('voortgang'), tl = document.getElementById('teller');
       if (b) b.style.width = (t / LIED.stopNa * 100) + '%';
       if (tl) tl.textContent = Math.floor(t) + ' / ' + LIED.stopNa + ' s';
     });
-    speler.addEventListener('error', () => { probleem = true; teken(); });
+    speler.addEventListener('ended', stop);
+    speler.addEventListener('error', () => { probleem = true; bezig = false; teken(); });
   }
-  gestopt = false; probleem = false;
-  speler.currentTime = 0;
-  speler.play().catch(() => { probleem = true; teken(); });
-  teken();
+  probleem = false; gestopt = false;
+  try { speler.currentTime = 0; } catch (e) {}
+  speler.play().then(() => {
+    bezig = true; keer++; try { localStorage.setItem('kq_lied_keer', keer); } catch (e) {}
+    teken();
+  }).catch(() => { probleem = true; teken(); });
 }
-
-function kiesBestand(inp) {
-  const f = inp.files && inp.files[0];
-  if (!f) return;
+function stop() {
   if (speler) speler.pause();
-  eigenBestand = URL.createObjectURL(f); speler = null; probleem = false; gestopt = false;
+  bezig = false; gestopt = true; teken();
+}
+function kiesBestand(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  if (speler) speler.pause();
+  eigenBestand = URL.createObjectURL(f); speler = null; probleem = false;
   speel();
 }
 
-function antwoord(i) {
-  if (i === LIED.juist) opgelost = true;
-  else if (!fout.includes(i)) fout.push(i);
-  teken();
+function ploeg() {
+  return '<div class="ploeg">' + Object.keys(ROLLEN).map(n =>
+    '<span class="' + (n === wie ? 'ik' : '') + '">' + n + '</span><span class="' + (n === wie ? 'ik' : '') + '">' + ROLLEN[n].rol + '</span>').join('') + '</div>';
 }
 
 function teken() {
-  let h;
-  if (!rol) {
-    h = '<h1>🎵 Maak het lied af</h1><p class="sub">Scan allebei dezelfde code. Wie ben jij?</p>' +
-      '<button onclick="kies(\'Lauranne\')">Lauranne</button>' +
-      '<button onclick="kies(\'Olivier\')">Olivier</button>';
-  } else if (rol === 'Lauranne') {
-    const speelt = speler && !speler.paused;
-    h = '<h1>🎧 Jij hoort het lied</h1><div class="kaart"><span class="rol">Lauranne</span>' +
-      '<p>Zet je volume open en druk op play. Het lied stopt plots. Vertel Olivier waar het stopte: welke woorden hoorde je als laatste? Hij moet kiezen hoe het verder gaat.</p>';
-    if (probleem) h += '<div class="melding">Het lied staat niet online. Kies het mp3-bestand op deze gsm:</div>' +
-      '<input type="file" accept="audio/*" onchange="kiesBestand(this)" style="width:100%;margin-top:8px;color:var(--licht)">';
-    if (gestopt) h += '<div class="stop">⏹ Stop! Hoe gaat het verder?</div>';
-    h += '<button class="speel" onclick="speel()"' + (speelt ? ' disabled' : '') + '>' +
-      (speelt ? '🎶 Luisteren...' : gestopt ? '↻ Nog eens' : '▶ Speel af') + '</button>' +
-      '<div class="balk"><div id="voortgang" style="width:' + (gestopt ? 100 : 0) + '%"></div></div>' +
-      '<div class="tijd" id="teller">' + (gestopt ? LIED.stopNa : 0) + ' / ' + LIED.stopNa + ' s</div></div>';
-  } else {
-    h = '<h1>📝 Jij kiest de tekst</h1><div class="kaart"><span class="rol">Olivier</span>' +
-      '<p>Lauranne hoort een lied dat plots stopt. Vraag haar waar het stopte en kies hoe het verder gaat.</p>';
-    if (opgelost) h += '<p>Juist! Jouw code:</p><div class="code">' + LIED.code + '</div>';
-    else h += LIED.opties.map((o, i) => '<button class="' + (fout.includes(i) ? 'fout' : 'stil') +
-        '" onclick="antwoord(' + i + ')">' + o + '</button>').join('') +
-        '<div class="melding">' + (fout.length ? 'Nee, zo gaat het niet verder. Laat Lauranne nog eens luisteren.' : '') + '</div>';
-    h += '</div>';
+  let h = '<div class="kop"><span>OPERATIE KERSTSTER</span><span>DOSSIER 02</span></div>';
+  if (!wie || !ROLLEN[wie]) {
+    h += '<h1>IDENTIFICEER JEZELF</h1><p style="text-align:center">Welke agent ben jij?</p>' +
+      Object.keys(ROLLEN).map(n => '<button onclick="kies(\'' + n + '\')">[ AGENT ' + n.toUpperCase() + ' ]</button>').join('');
+    app.innerHTML = h; return;
   }
-  if (rol) h += '<div class="wissel">' + rol + ' · <a href="#" onclick="wissel();return false">andere rol kiezen</a></div>';
+  const r = ROLLEN[wie];
+  h += '<h1>HET KERSTLIED</h1>' +
+    '<div class="paneel"><div class="titel">OPDRACHT</div><div class="inhoud">' +
+    '<p>Een kerstlied is onderschept, maar de opname breekt plots af. Hoe gaat het verder?</p>' +
+    '<div class="regel">De luisteraar speelt het lied af. Het stopt vanzelf. Maximaal ' + LIED.maxKeer + ' keer!</div>' +
+    '<div class="regel">De drie teksthouders lezen hun tekstfragment voor.</div>' +
+    '<div class="regel">Kies samen het fragment dat volgt. Alleen de code bij dat fragment werkt op de terminal.</div>' +
+    ploeg() + '</div></div>' +
+    '<div class="paneel"><div class="titel">' + r.rol + ' // AGENT ' + wie.toUpperCase() + '</div><div class="inhoud' + (bezig ? ' speelt' : '') + '">';
+
+  if (r.rol === 'LUISTERAAR') {
+    const op = keer >= LIED.maxKeer;
+    h += '<div class="golf"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>' +
+      '<div class="balk"><div id="voortgang" style="width:' + (gestopt ? 100 : 0) + '%"></div></div>' +
+      '<div class="klein" id="teller">' + (gestopt ? LIED.stopNa : 0) + ' / ' + LIED.stopNa + ' s</div>';
+    if (gestopt) h += '<div class="stop">⏹ SIGNAAL VERBROKEN. Hoe gaat het verder?</div>';
+    h += '<button onclick="speel()"' + (bezig || op ? ' disabled' : '') + '>' +
+      (bezig ? '♪ SPEELT...' : op ? 'GEEN AFSPEELBEURTEN MEER' : (keer ? '[ NOG EENS ]' : '[ ▶ SPEEL HET LIED ]')) + '</button>' +
+      '<div class="klein">Afgespeeld: ' + keer + ' van ' + LIED.maxKeer + ' keer</div>';
+    if (probleem) h += '<div class="melding">Het lied kan niet afgespeeld worden. Kies het mp3-bestand op deze gsm:</div>' +
+      '<input type="file" accept="audio/*" onchange="kiesBestand(this)" style="width:100%;margin-top:8px;color:var(--g)">';
+  } else {
+    h += '<p>Luister goed naar het lied. Lees jouw tekstfragment voor aan de anderen.</p>' +
+      '<div class="fragment">' + r.fragment + '</div>' +
+      '<p class="klein">Code bij dit fragment. Alleen de code van het juiste fragment werkt.</p>' +
+      '<div class="code">' + r.code + '</div>';
+  }
+  h += '</div></div><div class="wissel">Agent ' + wie + ' · <a href="#" onclick="wissel();return false">andere agent</a></div>';
   app.innerHTML = h;
 }
 teken();
