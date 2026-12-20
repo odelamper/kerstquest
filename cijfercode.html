@@ -24,12 +24,6 @@
   .cijfers span{width:62px;height:76px;border:2px solid var(--geel);display:flex;align-items:center;justify-content:center;font-size:2.6rem;color:var(--geel);text-shadow:0 0 10px var(--geel)}
   .aanwijzing{font-size:1.2rem;text-align:center;color:var(--geel);line-height:1.5}
   .klein{text-align:center;opacity:.75;font-size:.9rem;margin-top:6px}
-  .blok{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
-  .blok div{border:2px solid var(--g);text-align:center;font-size:1.8rem;padding:8px 0;cursor:pointer;user-select:none}
-  .blok div.weg{border-color:var(--rood);color:var(--rood);text-decoration:line-through;opacity:.6}
-  .blok div.zeker{border-color:var(--geel);color:#001a07;background:var(--geel)}
-  .vakjes{display:flex;gap:10px;justify-content:center;margin-top:12px}
-  .vakjes div{width:62px;height:76px;border:2px dashed var(--g);display:flex;align-items:center;justify-content:center;font-size:2.4rem;cursor:pointer;user-select:none}
   .hint{border-left:3px solid var(--geel);color:var(--geel);padding:8px 10px;margin-top:10px}
   .wissel{text-align:center;margin-top:26px;font-size:.85rem;opacity:.6}
   .wissel a{color:var(--g)}
@@ -59,19 +53,9 @@ const app = document.getElementById('app');
 let wie = new URLSearchParams(location.search).get('wie');
 try { if (!wie) wie = localStorage.getItem('kq_agent'); } catch (e) {}
 let tipsOpen = 0;
-/* kladblok: per cijfer 0 = gewoon, 1 = weggestreept, 2 = zeker; drie vakjes voor de code */
-let blok = Array(10).fill(0), vakjes = ['', '', ''];
-try { const k = JSON.parse(localStorage.getItem('kq_cijfer_blok') || 'null'); if (k) { blok = k.blok; vakjes = k.vakjes; } } catch (e) {}
-const bewaar = () => { try { localStorage.setItem('kq_cijfer_blok', JSON.stringify({ blok, vakjes })); } catch (e) {} };
 
 function kies(n) { wie = n; try { localStorage.setItem('kq_agent', n); } catch (e) {} teken(); }
 function wissel() { wie = null; try { localStorage.removeItem('kq_agent'); } catch (e) {} teken(); }
-function tikCijfer(d) { blok[d] = (blok[d] + 1) % 3; bewaar(); teken(); }
-function tikVakje(i) {
-  const v = vakjes[i] === '' ? 0 : (Number(vakjes[i]) + 1);
-  vakjes[i] = v > 9 ? '' : String(v); bewaar(); teken();
-}
-function wisBlok() { blok = Array(10).fill(0); vakjes = ['', '', '']; bewaar(); teken(); }
 
 function teken() {
   let h = '<div class="kop"><span>OPERATIE KERSTSTER</span><span>DOSSIER 04</span></div>';
@@ -85,17 +69,12 @@ function teken() {
     '<div class="paneel"><div class="titel">OPDRACHT</div><div class="inhoud">' +
     '<p>Een kluis met een code van <b>drie cijfers</b>. Elke agent heeft één aanwijzing over een eerdere poging.</p>' +
     '<div class="regel">Lees je aanwijzing voor aan de anderen.</div>' +
+    '<div class="regel">Neem pen en papier: schrijf de vier aanwijzingen op en streep cijfers weg.</div>' +
     '<div class="regel">Niemand kan het alleen: met maar drie aanwijzingen zijn er nog meerdere codes mogelijk.</div>' +
     '<div class="regel">Tik de code in op de terminal bij dossier 04.</div></div></div>' +
     '<div class="paneel"><div class="titel">JOUW AANWIJZING // AGENT ' + wie.toUpperCase() + '</div><div class="inhoud">' +
     '<div class="cijfers">' + a.cijfers.split('').map(c => '<span>' + c + '</span>').join('') + '</div>' +
-    '<div class="aanwijzing">' + a.tekst + '</div></div></div>' +
-    '<div class="paneel"><div class="titel">KLADBLOK</div><div class="inhoud">' +
-    '<p class="klein">Tik op een cijfer: één keer = weg, twee keer = zeker, drie keer = terug.</p>' +
-    '<div class="blok">' + blok.map((s, d) => '<div class="' + ['', 'weg', 'zeker'][s] + '" onclick="tikCijfer(' + d + ')">' + d + '</div>').join('') + '</div>' +
-    '<p class="klein" style="margin-top:14px">Jullie code: tik op een vakje om het cijfer te veranderen.</p>' +
-    '<div class="vakjes">' + vakjes.map((v, i) => '<div onclick="tikVakje(' + i + ')">' + (v === '' ? '_' : v) + '</div>').join('') + '</div>' +
-    '<button onclick="wisBlok()" style="font-size:1rem;padding:10px">[ KLADBLOK WISSEN ]</button></div></div>';
+    '<div class="aanwijzing">' + a.tekst + '</div></div></div>';
   for (let t = 0; t < tipsOpen; t++) h += '<div class="hint">TIP ' + (t + 1) + ': ' + TIPS[t] + '</div>';
   if (tipsOpen < TIPS.length) h += '<button onclick="tipsOpen++;teken()">[ TIP ' + (tipsOpen + 1) + ' // KOST EEN KERSTLIEDJE ]</button>';
   h += '<div class="wissel">Agent ' + wie + ' · <a href="#" onclick="wissel();return false">andere agent</a></div>';
