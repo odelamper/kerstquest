@@ -3,52 +3,82 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kerstquest: het geheime wiel</title>
+<title>Operatie Kerstster: het geheime wiel</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
-  :root{--groen:#0f3d2e;--donker:#0a2a20;--rood:#c0392b;--goud:#e6c36a;--licht:#f7f3e8}
+  :root{--g:#39ff6a;--g2:#1fbf48;--bg:#020804;--rood:#ff3b3b;--geel:#e6ff5a}
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--donker);color:var(--licht);min-height:100vh}
-  #app{max-width:600px;margin:0 auto;padding:20px 16px 60px}
-  h1{font-size:1.7rem;margin:8px 0 4px;color:var(--goud);text-align:center}
-  p{line-height:1.5;margin:8px 0}
-  .sub{text-align:center;opacity:.8;margin-bottom:20px}
-  .kaart{background:var(--groen);border:1px solid rgba(230,195,106,.35);border-radius:14px;padding:16px;margin:14px 0}
-  .rol{display:inline-block;background:var(--rood);border-radius:999px;padding:3px 12px;font-size:.85rem;margin-bottom:8px}
-  button{font:inherit;font-weight:600;background:var(--goud);color:#2b2100;border:0;border-radius:10px;padding:14px 16px;cursor:pointer;width:100%;margin-top:10px}
-  input{font:inherit;width:100%;padding:12px;border-radius:10px;border:2px solid var(--goud);background:#fff;color:#222;text-transform:uppercase;text-align:center;letter-spacing:4px;font-size:1.3rem;margin-top:10px}
-  .code{font-size:2.2rem;font-weight:800;letter-spacing:6px;color:var(--goud);text-align:center;background:var(--donker);border-radius:10px;padding:14px;margin-top:10px}
-  .melding{text-align:center;min-height:1.4em;margin-top:10px;color:#ffb3a7}
+  body{margin:0;background:var(--bg);color:var(--g);font-family:"Share Tech Mono",Consolas,"Courier New",monospace;min-height:100vh}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+  #app{max-width:560px;margin:0 auto;padding:20px 16px 50px}
+  .kop{background:var(--g);color:#001a07;padding:6px 12px;letter-spacing:2px;display:flex;justify-content:space-between}
+  h1{font-size:1.6rem;letter-spacing:3px;text-align:center;margin:22px 0 6px;text-shadow:0 0 10px var(--g)}
+  p{line-height:1.5}
+  .paneel{border:2px solid var(--g);margin-top:16px}
+  .paneel.groen{border-color:var(--geel);box-shadow:0 0 18px rgba(230,255,90,.3)}
+  .paneel .titel{background:var(--g);color:#001a07;padding:4px 10px;letter-spacing:1px}
+  .paneel.groen .titel{background:var(--geel)}
+  .paneel .inhoud{padding:14px}
+  button{display:block;width:100%;margin-top:12px;background:transparent;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.2rem;padding:14px;letter-spacing:3px;cursor:pointer}
+  button:active{background:var(--g);color:#001a07}
+  input{width:100%;margin-top:10px;background:#000;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.4rem;padding:10px;text-align:center;letter-spacing:4px;text-transform:uppercase;outline:none}
+  .regel{border-left:3px solid var(--g2);padding-left:10px;margin:8px 0}
+  .ploeg{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.95rem;margin-top:8px}
+  .ploeg .ik{color:var(--geel)}
   .wielvak{background:#efe6d3;border-radius:16px;padding:8px;margin-top:10px;touch-action:none;user-select:none;-webkit-user-select:none}
   .wielvak svg{display:block;width:100%;height:auto}
   .draai{display:flex;gap:10px}
-  .draai button{margin-top:10px}
-  .wissel{margin-top:30px;text-align:center;font-size:.85rem;opacity:.7}
-  .wissel a{color:var(--licht)}
+  .boodschap{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+  .boodschap div{border:2px solid var(--g);text-align:center;padding:6px 0}
+  .boodschap small{display:block;font-size:.75rem;opacity:.7}
+  .boodschap b{display:block;font-size:2.2rem;color:var(--geel);text-shadow:0 0 10px var(--geel);font-family:"Comic Sans MS","Chalkboard SE",Arial,sans-serif;font-weight:400}
+  .sleutel{font-size:1.25rem;line-height:1.6;color:var(--geel);border:1px dashed var(--geel);padding:12px;margin-top:8px}
+  .code{font-size:3rem;letter-spacing:10px;text-align:center;color:var(--geel);text-shadow:0 0 14px var(--geel);margin-top:8px}
+  .melding{text-align:center;color:var(--rood);min-height:1.3em;margin-top:8px}
+  .klein{text-align:center;opacity:.75;font-size:.9rem}
+  .wissel{text-align:center;margin-top:26px;font-size:.85rem;opacity:.6}
+  .wissel a{color:var(--g)}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
-/* Instellingen. Het papier met de geheime boodschap hoort bij deze waarden:
-   sleutel "k onder A", geheim woord KERSTBOOM, versleuteld: zie het papier. */
+/* ==================================================================
+   INSTELLINGEN
+   De sleutel is de kleine n onder de grote A (stand 23).
+   Geheime boodschap: a h y i r b l l o  =  KERSTBOOM
+   Code voor dossier 01: 8153
+   ================================================================== */
 const WIEL = {
   binnen: 'zhxdujpasoglweyirmcvkqfnbt',   // letters van de binnenste schijf, met de klok mee
+  boodschap: 'ahyirbllo',
   geheimWoord: 'KERSTBOOM',
-  code: '8153'
+  code: '8153',
+  sleutelRaadsel: 'De sleutel is de eerste letter van de naam van de agent die altijd kwispelt. Zoek die kleine letter op de binnenste schijf en zet ze onder de grote A.'
+};
+const ROLLEN = {
+  Elias:  { rol: 'SLEUTELHOUDER', taak: 'Jij weet hoe het wiel moet staan.' },
+  Camie:  { rol: 'WIELHOUDER',    taak: 'Jij hebt het geheime wiel.' },
+  Mathis: { rol: 'BOODSCHAPPER',  taak: 'Jij hebt de onderschepte boodschap.' },
+  Loic:   { rol: 'TYPER',         taak: 'Jij tikt het ontcijferde woord in.' }
 };
 const BUITEN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const STAP = 360 / 26;
 
 const app = document.getElementById('app');
-let rol = new URLSearchParams(location.search).get('wie');
+let wie = new URLSearchParams(location.search).get('wie');
+try { if (!wie) wie = localStorage.getItem('kq_agent'); } catch (e) {}
 let stand = 0, opgelost = false, fout = false;
+try { opgelost = localStorage.getItem('kq_wiel') === '1'; } catch (e) {}
 
-function kies(r) { rol = r; teken(); }
-function wissel() { rol = null; opgelost = false; fout = false; teken(); }
+function kies(n) { wie = n; try { localStorage.setItem('kq_agent', n); } catch (e) {} teken(); }
+function wissel() { wie = null; try { localStorage.removeItem('kq_agent'); } catch (e) {} teken(); }
 function draai(n) { stand = ((stand + n) % 26 + 26) % 26; zetWiel(); }
 function controleer() {
   const v = (document.getElementById('woord').value || '').toUpperCase().replace(/[^A-Z]/g, '');
-  if (v === WIEL.geheimWoord) { opgelost = true; fout = false; } else fout = true;
+  if (!v) return;
+  if (v === WIEL.geheimWoord) { opgelost = true; fout = false; try { localStorage.setItem('kq_wiel', '1'); } catch (e) {} }
+  else fout = true;
   teken();
 }
 
@@ -118,31 +148,52 @@ function maakSleepbaar() {
   vak.addEventListener('pointercancel', stop);
 }
 
+
+function ploeg() {
+  return '<div class="ploeg">' + Object.keys(ROLLEN).map(n =>
+    '<span class="' + (n === wie ? 'ik' : '') + '">' + n + '</span><span class="' + (n === wie ? 'ik' : '') + '">' + ROLLEN[n].rol + '</span>').join('') + '</div>';
+}
+
 function teken() {
-  let h;
-  if (!rol) {
-    h = '<h1>🎄 Het geheime wiel</h1><p class="sub">Scan allebei dezelfde code. Wie ben jij?</p>' +
-      '<button onclick="kies(\'Lauranne\')">Lauranne</button>' +
-      '<button onclick="kies(\'Olivier\')">Olivier</button>';
-  } else if (rol === 'Lauranne') {
-    h = '<h1>🔐 Jij hebt het wiel</h1><div class="kaart"><span class="rol">Lauranne</span>' +
-      '<p>Lees de sleutel op het papier en draai de binnenste schijf tot die goed staat. Zoek dan elke kleine letter van de boodschap op de binnenste schijf en lees de grote letter erboven. Dicteer die letters aan Olivier.</p>' +
-      '<div class="wielvak">' + wielSvg() + '</div>' +
-      '<div class="draai"><button onclick="draai(-1)">⟲ terug</button><button onclick="draai(1)">verder ⟳</button></div>' +
-      '<p style="opacity:.75;font-size:.9rem;text-align:center">Je kan ook met je vinger aan het wiel draaien.</p></div>';
-  } else {
-    h = '<h1>⌨️ Jij tikt in</h1><div class="kaart"><span class="rol">Olivier</span>';
-    if (opgelost) h += '<p>Juist! Het geheime woord was <b>' + WIEL.geheimWoord + '</b>. Jouw code:</p><div class="code">' + WIEL.code + '</div>';
-    else h += '<p>Lauranne ontcijfert de geheime boodschap met het wiel. Tik de letters in die zij dicteert.</p>' +
-      '<input id="woord" placeholder="geheim woord" autocomplete="off" autocapitalize="characters">' +
-      '<button onclick="controleer()">Controleer</button>' +
-      '<div class="melding">' + (fout ? 'Dat is het niet. Staat het wiel wel juist?' : '') + '</div>';
-    h += '</div>';
+  let h = '<div class="kop"><span>OPERATIE KERSTSTER</span><span>DOSSIER 01</span></div>';
+  if (!wie || !ROLLEN[wie]) {
+    h += '<h1>IDENTIFICEER JEZELF</h1><p style="text-align:center">Welke agent ben jij?</p>' +
+      Object.keys(ROLLEN).map(n => '<button onclick="kies(\'' + n + '\')">[ AGENT ' + n.toUpperCase() + ' ]</button>').join('');
+    app.innerHTML = h; return;
   }
-  if (rol) h += '<div class="wissel">' + rol + ' · <a href="#" onclick="wissel();return false">andere rol kiezen</a></div>';
+  const r = ROLLEN[wie];
+  h += '<h1>HET GEHEIME WIEL</h1>' +
+    '<div class="paneel"><div class="titel">OPDRACHT</div><div class="inhoud">' +
+    '<p>Een geheime boodschap is onderschept. Ontcijfer ze met het wiel. Niemand kan het alleen: elke agent heeft een ander stuk.</p>' +
+    '<div class="regel">De sleutelhouder zegt hoe het wiel moet staan.</div>' +
+    '<div class="regel">De boodschapper leest de geheime letters voor, één voor één.</div>' +
+    '<div class="regel">De wielhouder zoekt elke letter op de binnenste schijf en zegt de grote letter erboven.</div>' +
+    '<div class="regel">De typer tikt het woord in.</div>' + ploeg() + '</div></div>' +
+    '<div class="paneel' + (opgelost && wie === 'Loic' ? ' groen' : '') + '"><div class="titel">' + r.rol + ' // AGENT ' + wie.toUpperCase() + '</div><div class="inhoud">' +
+    '<p>' + r.taak + ' Toon je scherm aan niemand.</p>';
+
+  if (r.rol === 'SLEUTELHOUDER') {
+    h += '<div class="sleutel">' + WIEL.sleutelRaadsel + '</div>' +
+      '<p class="klein">Vertel de wielhouder hoe het wiel moet staan.</p>';
+  } else if (r.rol === 'WIELHOUDER') {
+    h += '<div class="wielvak">' + wielSvg() + '</div>' +
+      '<div class="draai"><button onclick="draai(-1)">⟲ TERUG</button><button onclick="draai(1)">VERDER ⟳</button></div>' +
+      '<p class="klein">Je kan ook met je vinger aan het wiel draaien.</p>';
+  } else if (r.rol === 'BOODSCHAPPER') {
+    h += '<div class="boodschap">' + WIEL.boodschap.split('').map((c, k) => '<div><small>' + (k + 1) + '</small><b>' + c + '</b></div>').join('') + '</div>' +
+      '<p class="klein">Lees de letters voor aan de wielhouder, één voor één.</p>';
+  } else {
+    if (opgelost) h += '<p>Juist! Het geheime woord was <b>' + WIEL.geheimWoord + '</b>. Code voor de terminal:</p><div class="code">' + WIEL.code + '</div>';
+    else h += '<p>Tik het woord in dat de wielhouder ontcijfert.</p>' +
+      '<input id="woord" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="GEHEIM WOORD">' +
+      '<button onclick="controleer()">[ CONTROLEER ]</button>' +
+      '<div class="melding">' + (fout ? 'Dat is het niet. Staat het wiel wel juist?' : '') + '</div>';
+  }
+  h += '</div></div><div class="wissel">Agent ' + wie + ' · <a href="#" onclick="wissel();return false">andere agent</a></div>';
   app.innerHTML = h;
-  zetWiel();
-  maakSleepbaar();
+  zetWiel(); maakSleepbaar();
+  const inp = document.getElementById('woord');
+  if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') controleer(); });
 }
 teken();
 </script>
