@@ -243,10 +243,11 @@ const FINALE = { code: '62938' };   /* ook de noodcode voor de spelleider op het
 
 /* EINDSPEL: na de 9e code verschijnen wazige foto's. Hoe sneller ze het juiste antwoord kiezen,
    hoe meer inlichtingen: welk dossier vals is, of welk dossier welk slot opent.
-   Per foto: het bestand, de vraag, vier antwoorden en het nummer van het juiste (0 = het eerste). */
+   Per foto: het bestand, de vraag, vier antwoorden en het nummer van het juiste (0 = het eerste).
+   Optioneel: duur = seconden tot de foto scherp is (anders EDUUR). */
 const RONDES = [
   { foto: 'eindronde/foto1.jpg', vraag: 'Wie is de 4de chef van links?', opties: ['Camie', 'Alicia', 'Amelie', 'Delphine'], juist: 1 },
-  { foto: 'eindronde/foto2.jpg', vraag: 'Waar bevinden Mathis en Camie zich?', opties: ['Piccadilly Circus', 'Leicester Square', 'Trafalgar Square', 'Covent Garden'], juist: 2 },
+  { foto: 'eindronde/foto2.jpg', vraag: 'Waar bevinden Mathis en Camie zich?', opties: ['Piccadilly Circus', 'Leicester Square', 'Trafalgar Square', 'Buckingham Palace'], juist: 2, duur: 24 },
   /* foto 3 tot 5: voorlopig de eerste foto, te vervangen */
   { foto: 'eindronde/foto1.jpg', vraag: 'Wie is de 4de chef van links?', opties: ['Camie', 'Alicia', 'Amelie', 'Delphine'], juist: 1 },
   { foto: 'eindronde/foto1.jpg', vraag: 'Wie is de 4de chef van links?', opties: ['Camie', 'Alicia', 'Amelie', 'Delphine'], juist: 1 },
@@ -586,7 +587,7 @@ function beginRonde() {
 function animeerEind() {
   if (!eloopt) return;
   /* snel minder wazig in het begin, daarna de fijne details: na 10 s zie je waarover het gaat, na 20 s is ze bijna scherp */
-  const t = everstreken(), f = Math.min(1, t / EDUUR), blur = EBLUR * Math.pow(1 - f, 2.5), e = 1 - blur / EBLUR;
+  const t = everstreken(), f = Math.min(1, t / (RONDES[eind.ronde].duur || EDUUR)), blur = EBLUR * Math.pow(1 - f, 2.5), e = 1 - blur / EBLUR;
   efoto().style.filter = 'blur(' + blur.toFixed(1) + 'px) grayscale(' + Math.max(0, 1 - f * 1.5).toFixed(2) + ')';
   document.getElementById('escherpte').textContent = 'SCHERPTE ' + Math.round(e * 100) + '%';
   document.getElementById('etijd').textContent = t.toFixed(1) + ' s';
