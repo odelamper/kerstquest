@@ -199,7 +199,7 @@
     <div class="epan"><div class="etit"><span>ONDERSCHEPT BEELD</span><span id="escherpte">SCHERPTE 0%</span></div>
       <div class="ein">
         <div class="overzicht verborgen" id="eoverzicht"></div>
-        <div class="fotokader" id="ekader"><img id="efoto" alt="Onderschept beeld" style="filter:blur(60px) grayscale(1)"><div class="raster"></div><div class="scan"></div></div>
+        <div class="fotokader" id="ekader"><img id="efoto" alt="Onderschept beeld" style="filter:blur(28px) grayscale(1)"><div class="raster"></div><div class="scan"></div></div>
         <div class="estatus" id="estatusbalk"><span id="etijd">0.0 s</span><div class="ebalk"><div id="etijdbalk"></div></div><span id="esterren">★★</span></div>
       </div>
     </div>
@@ -252,7 +252,8 @@ const RONDES = [
   { foto: 'eindronde/foto1.jpg', vraag: 'Wie is de 4de chef van links?', opties: ['Camie', 'Alicia', 'Amelie', 'Delphine'], juist: 1 },
   { foto: 'eindronde/foto1.jpg', vraag: 'Wie is de 4de chef van links?', opties: ['Camie', 'Alicia', 'Amelie', 'Delphine'], juist: 1 }
 ];
-const EDUUR = 35;              /* na zoveel seconden is een foto volledig scherp */
+const EDUUR = 30;              /* na zoveel seconden is een foto volledig scherp */
+const EBLUR = 28;              /* vervaging bij de start, in pixels (hoe hoger, hoe moeilijker) */
 const TRAPPEN = [              /* hoe sneller, hoe meer inlichtingen */
   { tot: 10, aantal: 2, tekst: '0 tot 10 s' },
   { tot: 25, aantal: 1, tekst: '10 tot 25 s' },
@@ -555,7 +556,7 @@ function resetFoto(src) {
   document.querySelector('#eind .etit span').textContent = 'ONDERSCHEPT BEELD';
   document.getElementById('eoverzicht').classList.add('verborgen');
   const f = efoto(); if (src) f.src = encodeURI(src);
-  f.style.transition = ''; f.style.filter = 'blur(60px) grayscale(1)';
+  f.style.transition = ''; f.style.filter = 'blur(' + EBLUR + 'px) grayscale(1)';
   document.getElementById('ekader').classList.remove('ontsleuteld');
   document.getElementById('escherpte').textContent = 'SCHERPTE 0%';
   document.getElementById('etijd').textContent = '0.0 s';
@@ -584,8 +585,9 @@ function beginRonde() {
 }
 function animeerEind() {
   if (!eloopt) return;
-  const t = everstreken(), f = Math.min(1, t / EDUUR), e = 1 - Math.pow(1 - f, 2.2);
-  efoto().style.filter = 'blur(' + (60 * (1 - e)).toFixed(1) + 'px) grayscale(' + (1 - e).toFixed(2) + ')';
+  /* snel minder wazig in het begin, daarna de fijne details: na 10 s zie je waarover het gaat, na 20 s is ze bijna scherp */
+  const t = everstreken(), f = Math.min(1, t / EDUUR), blur = EBLUR * Math.pow(1 - f, 2.5), e = 1 - blur / EBLUR;
+  efoto().style.filter = 'blur(' + blur.toFixed(1) + 'px) grayscale(' + Math.max(0, 1 - f * 1.5).toFixed(2) + ')';
   document.getElementById('escherpte').textContent = 'SCHERPTE ' + Math.round(e * 100) + '%';
   document.getElementById('etijd').textContent = t.toFixed(1) + ' s';
   document.getElementById('etijdbalk').style.width = (f * 100) + '%';
