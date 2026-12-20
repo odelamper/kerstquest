@@ -41,42 +41,25 @@
 <script>
 /* ==================================================================
    INSTELLINGEN
-   Elke agent krijgt een eigen kerstfiguur die in één lijn te tekenen is.
-   Lukt het, dan krijgt die agent één cijfer op een vaste plaats.
+   Iedereen krijgt dezelfde kerstboom, die in één lijn te tekenen is.
+   Wie hem tekent, krijgt één cijfer op een vaste plaats. Alle vier moeten hem tekenen.
    Samen: 3 8 5 2, in te tikken op de terminal bij dossier 06.
    Een tip verschijnt vanzelf telkens iemand vastloopt.
    ================================================================== */
+const BOOM = {
+  naam: 'de kerstboom', ster: 'T',
+  punten: { T:[3,0], A1:[2,1.5], B1:[4,1.5], A2:[1,3], B2:[5,3], A3:[0,4.5], B3:[6,4.5], C1:[2.5,4.5], C2:[3.5,4.5], D1:[2.5,5.6], D2:[3.5,5.6] },
+  lijnen: [['T','A1'],['T','B1'],['A1','B1'],['A1','A2'],['B1','B2'],['A2','B2'],['A2','A3'],['B2','B3'],
+           ['A3','C1'],['C1','C2'],['C2','B3'],['C1','D1'],['D1','D2'],['D2','C2'],['A1','B2'],['B1','A2']],
+  tips: ['Waar je begint, maakt alles uit.', 'Tel bij elke stip hoeveel lijnen er samenkomen.',
+         'Begin op een van de twee stippen waar de stam aan de boom vastzit.']
+};
+/* iedereen tekent dezelfde boom; elke agent krijgt een eigen cijfer op een vaste plaats */
 const FIGUREN = {
-  Elias: {
-    naam: 'de kerstboom', cijfer: '3', plaats: 0, ster: 'T',
-    punten: { T:[3,0], A1:[2,1.5], B1:[4,1.5], A2:[1,3], B2:[5,3], A3:[0,4.5], B3:[6,4.5], C1:[2.5,4.5], C2:[3.5,4.5], D1:[2.5,5.6], D2:[3.5,5.6] },
-    lijnen: [['T','A1'],['T','B1'],['A1','B1'],['A1','A2'],['B1','B2'],['A2','B2'],['A2','A3'],['B2','B3'],
-             ['A3','C1'],['C1','C2'],['C2','B3'],['C1','D1'],['D1','D2'],['D2','C2'],['A1','B2'],['B1','A2']],
-    tips: ['Waar je begint, maakt alles uit.', 'Tel bij elke stip hoeveel lijnen er samenkomen.',
-           'Begin op een van de twee stippen waar de stam aan de boom vastzit.']
-  },
-  Camie: {
-    naam: 'de kerstster', cijfer: '8', plaats: 1,
-    punten: { P1:[3,0], P2:[5.853,2.073], P3:[4.763,5.427], P4:[1.237,5.427], P5:[0.147,2.073] },
-    lijnen: [['P1','P2'],['P2','P3'],['P3','P4'],['P4','P5'],['P5','P1'],['P1','P3'],['P3','P5'],['P5','P2'],['P2','P4'],['P4','P1']],
-    tips: ['Waar de lijnen elkaar kruisen, is geen stip. Daar kan je niet afslaan.',
-           'Bij deze figuur mag je overal beginnen. Je eindigt op dezelfde stip.',
-           'Teken eerst de ster, en daarna de vijf randen eromheen.']
-  },
-  Mathis: {
-    naam: 'het huisje van de Kerstman', cijfer: '5', plaats: 2,
-    punten: { DT:[2,0], LB:[0,2.5], RB:[4,2.5], LO:[0,6], RO:[4,6] },
-    lijnen: [['LB','DT'],['DT','RB'],['LB','RB'],['LB','LO'],['RB','RO'],['LO','RO'],['LB','RO'],['RB','LO']],
-    tips: ['Waar je begint, maakt alles uit.', 'Tel bij elke stip hoeveel lijnen er samenkomen.',
-           'Begin in een van de twee hoeken onderaan.']
-  },
-  Loic: {
-    naam: 'de kerstkaars', cijfer: '2', plaats: 3, vlam: 'F',
-    punten: { F:[2,0], FL:[1.4,1.5], FR:[2.6,1.5], M:[2,3], TL:[1,3], TR:[3,3], BL:[1,7], BR:[3,7] },
-    lijnen: [['F','FL'],['F','FR'],['FL','M'],['FR','M'],['TL','M'],['M','TR'],['TL','BL'],['TR','BR'],['BL','BR'],['BL','TR']],
-    tips: ['Waar je begint, maakt alles uit.', 'Tel bij elke stip hoeveel lijnen er samenkomen.',
-           'Begin op een stip waar drie lijnen samenkomen. Er zijn er maar twee.']
-  }
+  Elias:  Object.assign({}, BOOM, { cijfer: '3', plaats: 0 }),
+  Camie:  Object.assign({}, BOOM, { cijfer: '8', plaats: 1 }),
+  Mathis: Object.assign({}, BOOM, { cijfer: '5', plaats: 2 }),
+  Loic:   Object.assign({}, BOOM, { cijfer: '2', plaats: 3 })
 };
 const CODE_LENGTE = 4;
 
@@ -169,7 +152,7 @@ function codeVakjes() {
 
 function status() {
   if (klaar()) return '<div class="status">GELUKT. ' + F.naam.toUpperCase() + ' IN ÉÉN LIJN.</div><p class="klein">Jouw cijfer, op deze plaats in de code:</p>' + codeVakjes() +
-    '<p class="klein">De andere agenten hebben de andere cijfers. Help wie nog bezig is, en tik dan samen de code in op de terminal bij dossier 06.</p>';
+    '<p class="klein">De andere agenten krijgen de andere cijfers als zij de boom tekenen. Help wie nog bezig is, en tik dan samen de code in op de terminal bij dossier 06.</p>';
   if (vast()) return '<div class="status fout">VAST. Vanaf hier kan je nergens meer heen. Begin opnieuw.</div>';
   if (melding) return '<div class="status' + (foutMelding ? ' fout' : '') + '">' + melding + '</div>';
   if (pad.length === 0) return '<div class="status">Tik op de stip waar je wil beginnen.</div>';
@@ -185,8 +168,9 @@ function teken() {
   }
   h += '<h1>IN ÉÉN LIJN</h1>' +
     '<div class="paneel"><div class="titel">OPDRACHT</div><div class="inhoud">' +
-    '<div class="regel">Elke agent krijgt een eigen figuur. Teken ze <b>in één lijn</b>: zonder je vinger op te heffen en zonder een lijn twee keer te tekenen.</div>' +
-    '<div class="regel">Tik van stip naar stip. Wie klaar is, krijgt één cijfer van de code.</div>' +
+    '<div class="regel">Iedereen krijgt dezelfde kerstboom. Teken hem <b>in één lijn</b>: zonder je vinger op te heffen en zonder een lijn twee keer te tekenen.</div>' +
+    '<div class="regel">Tik van stip naar stip. Wie klaar is, krijgt één cijfer van de code. Jullie hebben alle vier de cijfers nodig.</div>' +
+    '<div class="regel">Zoek samen hoe het moet.</div>' +
     '<div class="regel">Loop je vast, dan krijg je een tip.</div></div></div>' +
     '<div class="paneel"><div class="titel">JOUW FIGUUR // ' + F.naam.toUpperCase() + '</div><div class="inhoud">' +
     '<div class="bord">' + bordSvg() + '</div>' + status();
