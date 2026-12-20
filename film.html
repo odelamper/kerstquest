@@ -3,64 +3,80 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kerstquest: welke film?</title>
+<title>Operatie Kerstster: welke film?</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
-  :root{--groen:#0f3d2e;--donker:#0a2a20;--rood:#c0392b;--goud:#e6c36a;--licht:#f7f3e8}
+  :root{--g:#39ff6a;--g2:#1fbf48;--bg:#020804;--rood:#ff3b3b;--geel:#e6ff5a}
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--donker);color:var(--licht);min-height:100vh}
-  #app{max-width:600px;margin:0 auto;padding:20px 16px 60px}
-  h1{font-size:1.7rem;margin:8px 0 4px;color:var(--goud);text-align:center}
-  p{line-height:1.5;margin:8px 0}
-  .sub{text-align:center;opacity:.8;margin-bottom:20px}
-  .kaart{background:var(--groen);border:1px solid rgba(230,195,106,.35);border-radius:14px;padding:16px;margin:14px 0}
-  .rol{display:inline-block;background:var(--rood);border-radius:999px;padding:3px 12px;font-size:.85rem;margin-bottom:8px}
-  button{font:inherit;font-weight:600;background:var(--goud);color:#2b2100;border:0;border-radius:10px;padding:14px 16px;cursor:pointer;width:100%;margin-top:10px}
-  button:disabled{opacity:.5}
-  button.stil{background:transparent;color:var(--licht);border:1px solid rgba(247,243,232,.4);font-weight:500}
-  button.fout{background:#5a1f1a;color:#ffb3a7;border:1px solid #ffb3a7}
-  button.speel{font-size:1.4rem;padding:20px}
-  .code{font-size:2.2rem;font-weight:800;letter-spacing:6px;color:var(--goud);text-align:center;background:var(--donker);border-radius:10px;padding:14px;margin-top:10px}
-  .melding{text-align:center;min-height:1.4em;margin-top:10px;color:#ffb3a7}
-  .wissel{margin-top:30px;text-align:center;font-size:.85rem;opacity:.7}
-  .wissel a{color:var(--licht)}
-
-  /* videokader: de YouTube-speler zit eronder, onze lagen erboven */
-  .kader{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin-top:12px}
-  .kader iframe,#speler{position:absolute;inset:0;width:100%;height:100%;border:0}
-  .blokkeer{position:absolute;inset:0;z-index:2}                 /* tikken op de video doet niets */
-  .balk{position:absolute;left:0;right:0;top:0;height:22%;background:#000;z-index:3}  /* verbergt de titel */
-  .doek{position:absolute;inset:0;background:#000;z-index:4;display:flex;align-items:center;justify-content:center;
-        text-align:center;padding:16px;font-size:1.2rem;color:var(--goud);transition:opacity .3s}
+  body{margin:0;background:var(--bg);color:var(--g);font-family:"Share Tech Mono",Consolas,"Courier New",monospace;min-height:100vh}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+  #app{max-width:560px;margin:0 auto;padding:20px 16px 50px}
+  .kop{background:var(--g);color:#001a07;padding:6px 12px;letter-spacing:2px;display:flex;justify-content:space-between}
+  h1{font-size:1.6rem;letter-spacing:3px;text-align:center;margin:22px 0 6px;text-shadow:0 0 10px var(--g)}
+  p{line-height:1.5}
+  .paneel{border:2px solid var(--g);margin-top:16px}
+  .paneel .titel{background:var(--g);color:#001a07;padding:4px 10px;letter-spacing:1px}
+  .paneel .inhoud{padding:14px}
+  button{display:block;width:100%;margin-top:12px;background:transparent;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.2rem;padding:14px;letter-spacing:3px;cursor:pointer}
+  button:active{background:var(--g);color:#001a07}
+  button:disabled{opacity:.4}
+  .regel{border-left:3px solid var(--g2);padding-left:10px;margin:8px 0}
+  .ploeg{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.95rem;margin-top:8px}
+  .ploeg .ik{color:var(--geel)}
+  .kader{position:relative;width:100%;aspect-ratio:16/9;background:#000;border:1px solid var(--g2);overflow:hidden;margin-top:6px}
+  #speler,.kader iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .blokkeer{position:absolute;inset:0;z-index:2}
+  .balk{position:absolute;left:0;right:0;top:0;height:22%;background:#000;z-index:3}
+  .doek{position:absolute;inset:0;background:#000;z-index:4;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:1.1rem;color:var(--geel);transition:opacity .3s}
   .doek.weg{opacity:0;pointer-events:none}
+  .film{font-size:1.5rem;line-height:1.5;color:var(--geel);border:1px dashed var(--geel);padding:14px;text-align:center}
+  .code{font-size:2.6rem;letter-spacing:10px;text-align:center;margin-top:6px}
+  .klein{text-align:center;opacity:.75;font-size:.9rem;margin-top:6px}
+  .melding{text-align:center;color:var(--rood);min-height:1.3em;margin-top:8px}
+  .wissel{text-align:center;margin-top:26px;font-size:.85rem;opacity:.6}
+  .wissel a{color:var(--g)}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
-/* Instellingen. Vul de films zelf in; "juist" = plaats van de juiste film (0 = de eerste). */
+/* ==================================================================
+   INSTELLINGEN
+   youtubeId: het fragment (het stuk na watch?v=)
+   gedempt:   true = zonder geluid, zodat alleen de kijker iets te weten komt
+   De drie filmtitels vul je zelf in. Alleen de code bij de juiste film (2604) werkt
+   op de terminal, bij dossier 03.
+   ================================================================== */
 const FILM = {
   youtubeId: 'QnTuFaM_E9I',
-  opties: [
-    'Film 1 (vul zelf in)',
-    'Film 2 (vul zelf in)',
-    'Film 3 (vul zelf in)',
-    'Film 4 (vul zelf in)'
-  ],
-  juist: 0,
-  code: '2604'
+  gedempt: true
+};
+const ROLLEN = {
+  Loic:   { rol: 'KIJKER' },
+  Elias:  { rol: 'FILMKENNER', film: 'Filmtitel A (vul zelf in)', code: '2640' },
+  Camie:  { rol: 'FILMKENNER', film: 'Filmtitel B, de juiste (vul zelf in)', code: '2604' },
+  Mathis: { rol: 'FILMKENNER', film: 'Filmtitel C (vul zelf in)', code: '6204' }
 };
 
 const app = document.getElementById('app');
-let rol = new URLSearchParams(location.search).get('wie');
-let fout = [], opgelost = false;
+let wie = new URLSearchParams(location.search).get('wie');
+try { if (!wie) wie = localStorage.getItem('kq_agent'); } catch (e) {}
 let speler = null, klaar = false, bezig = false, gedaan = false, fouttekst = '', bewaker = null;
 
-/* ---------- YouTube ---------- */
+function kies(n) { opruimen(); wie = n; try { localStorage.setItem('kq_agent', n); } catch (e) {} teken(); }
+function wissel() { opruimen(); wie = null; try { localStorage.removeItem('kq_agent'); } catch (e) {} teken(); }
+function opruimen() {
+  clearInterval(bewaker);
+  if (speler && speler.destroy) speler.destroy();
+  speler = null; klaar = bezig = gedaan = false; fouttekst = '';
+}
+
+/* ---------- YouTube (alleen de kijker) ---------- */
 function laadYoutube() {
   if (window.YT || document.getElementById('yt-api')) return;
   const s = document.createElement('script');
   s.id = 'yt-api'; s.src = 'https://www.youtube.com/iframe_api';
-  s.onerror = () => { fouttekst = 'YouTube kan niet geladen worden. Is er internet?'; tekenLauranne(); };
+  s.onerror = () => { fouttekst = 'YouTube kan niet geladen worden. Is er internet?'; tekenKnop(); };
   document.head.appendChild(s);
 }
 window.onYouTubeIframeAPIReady = maakSpeler;
@@ -70,7 +86,7 @@ function maakSpeler() {
     videoId: FILM.youtubeId,
     playerVars: { controls: 0, rel: 0, modestbranding: 1, playsinline: 1, disablekb: 1, fs: 0, iv_load_policy: 3 },
     events: {
-      onReady: () => { klaar = true; tekenKnop(); },
+      onReady: () => { klaar = true; if (FILM.gedempt && speler.mute) speler.mute(); tekenKnop(); },
       onStateChange: e => {
         if (e.data === YT.PlayerState.PLAYING) { bezig = true; zetDoek(false); bewaak(); }
         if (e.data === YT.PlayerState.ENDED) einde();
@@ -78,9 +94,9 @@ function maakSpeler() {
       },
       onError: e => {
         fouttekst = (e.data === 101 || e.data === 150)
-          ? 'De eigenaar laat niet toe dat deze video ingebouwd wordt. Speel hem via de laptop af.'
+          ? 'De eigenaar laat niet toe dat deze video ingebouwd wordt. Vraag de spelleider om hem op de laptop af te spelen.'
           : 'De video kan niet afgespeeld worden (fout ' + e.data + ').';
-        tekenLauranne();
+        tekenKnop();
       }
     }
   });
@@ -98,13 +114,14 @@ function einde() {
   clearInterval(bewaker);
   if (speler && speler.pauseVideo) speler.pauseVideo();
   bezig = false; gedaan = true;
-  zetDoek(true, '🎬 Einde!<br>Welke film is dit? Vertel het Olivier.');
+  zetDoek(true, 'EINDE BEELD.<br>Beschrijf wat je zag, maar zeg nooit de titel!');
   tekenKnop();
 }
 function speel() {
   if (!klaar) return;
   gedaan = false;
   zetDoek(true, 'Even geduld...');
+  if (FILM.gedempt && speler.mute) speler.mute();
   speler.seekTo(0, true);
   speler.playVideo();
 }
@@ -115,55 +132,53 @@ function zetDoek(zichtbaar, tekst) {
   d.classList.toggle('weg', !zichtbaar);
 }
 function tekenKnop() {
-  const k = document.getElementById('knop');
+  const k = document.getElementById('knop'), m = document.getElementById('melding');
+  if (m) m.textContent = fouttekst;
   if (!k) return;
   k.disabled = !klaar || bezig;
-  k.textContent = !klaar ? 'Video laden...' : bezig ? '🎬 Kijken...' : gedaan ? '↻ Nog eens' : '▶ Speel af';
+  k.textContent = !klaar ? 'BEELD LADEN...' : bezig ? 'KIJKEN...' : gedaan ? '[ NOG EENS ]' : '[ ▶ SPEEL HET BEELD ]';
 }
 
 /* ---------- schermen ---------- */
-function kies(r) { rol = r; teken(); }
-function wissel() {
-  clearInterval(bewaker);
-  if (speler && speler.destroy) speler.destroy();
-  speler = null; klaar = bezig = gedaan = false; fouttekst = '';
-  rol = null; fout = []; opgelost = false; teken();
-}
-function antwoord(i) {
-  if (i === FILM.juist) opgelost = true;
-  else if (!fout.includes(i)) fout.push(i);
-  teken();
-}
-
-function tekenLauranne() {
-  app.innerHTML = '<h1>🎬 Jij ziet de film</h1><div class="kaart"><span class="rol">Lauranne</span>' +
-    '<p>Kijk naar het fragment en vertel Olivier wat je ziet. Zeg niet meteen de titel: hij moet kiezen!</p>' +
-    '<div class="kader"><div id="speler"></div><div class="blokkeer"></div><div class="balk"></div>' +
-    '<div class="doek" id="doek">Druk op play</div></div>' +
-    (fouttekst ? '<div class="melding">' + fouttekst + '</div>' : '') +
-    '<button class="speel" id="knop" onclick="speel()" disabled>Video laden...</button></div>' +
-    '<div class="wissel">Lauranne · <a href="#" onclick="wissel();return false">andere rol kiezen</a></div>';
-  speler = null; klaar = false;
-  if (window.YT && YT.Player) maakSpeler(); else laadYoutube();
+function ploeg() {
+  return '<div class="ploeg">' + Object.keys(ROLLEN).map(n =>
+    '<span class="' + (n === wie ? 'ik' : '') + '">' + n + '</span><span class="' + (n === wie ? 'ik' : '') + '">' + ROLLEN[n].rol + '</span>').join('') + '</div>';
 }
 
 function teken() {
-  if (rol === 'Lauranne') { tekenLauranne(); return; }
-  let h;
-  if (!rol) {
-    h = '<h1>🎬 Welke film?</h1><p class="sub">Scan allebei dezelfde code. Wie ben jij?</p>' +
-      '<button onclick="kies(\'Lauranne\')">Lauranne</button>' +
-      '<button onclick="kies(\'Olivier\')">Olivier</button>';
-  } else {
-    h = '<h1>🍿 Jij kiest de film</h1><div class="kaart"><span class="rol">Olivier</span>' +
-      '<p>Lauranne ziet een filmfragment. Vraag haar wat ze ziet en kies dan de juiste film.</p>';
-    if (opgelost) h += '<p>Juist! Jouw code:</p><div class="code">' + FILM.code + '</div>';
-    else h += FILM.opties.map((o, i) => '<button class="' + (fout.includes(i) ? 'fout' : 'stil') +
-        '" onclick="antwoord(' + i + ')">' + o + '</button>').join('') +
-        '<div class="melding">' + (fout.length ? 'Nee, dat is hem niet. Vraag nog wat meer.' : '') + '</div>';
-    h += '</div><div class="wissel">Olivier · <a href="#" onclick="wissel();return false">andere rol kiezen</a></div>';
+  let h = '<div class="kop"><span>OPERATIE KERSTSTER</span><span>DOSSIER 03</span></div>';
+  if (!wie || !ROLLEN[wie]) {
+    h += '<h1>IDENTIFICEER JEZELF</h1><p style="text-align:center">Welke agent ben jij?</p>' +
+      Object.keys(ROLLEN).map(n => '<button onclick="kies(\'' + n + '\')">[ AGENT ' + n.toUpperCase() + ' ]</button>').join('');
+    app.innerHTML = h; return;
   }
+  const r = ROLLEN[wie];
+  h += '<h1>WELKE FILM?</h1>' +
+    '<div class="paneel"><div class="titel">OPDRACHT</div><div class="inhoud">' +
+    '<p>Een geheim filmbeeld is onderschept. Maar uit welke film komt het?</p>' +
+    '<div class="regel">De kijker bekijkt het beeld' + (FILM.gedempt ? ', zonder geluid' : '') + '. Hij beschrijft wat hij ziet, maar zegt nooit een titel.</div>' +
+    '<div class="regel">De drie filmkenners hebben elk één film. Stel vragen aan de kijker.</div>' +
+    '<div class="regel">Beslis samen welke film het is. Alleen de code bij die film werkt op de terminal.</div>' +
+    ploeg() + '</div></div>' +
+    '<div class="paneel"><div class="titel">' + r.rol + ' // AGENT ' + wie.toUpperCase() + '</div><div class="inhoud">';
+
+  if (r.rol === 'KIJKER') {
+    h += '<p>Toon je scherm aan niemand.</p>' +
+      '<div class="kader"><div id="speler"></div><div class="blokkeer"></div><div class="balk"></div>' +
+      '<div class="doek" id="doek">Druk op de knop om het beeld af te spelen</div></div>' +
+      '<button id="knop" onclick="speel()" disabled>BEELD LADEN...</button><div class="melding" id="melding"></div>';
+  } else {
+    h += '<p>Jij kent deze film. Stel vragen aan de kijker om te ontdekken of het beeld uit jouw film komt.</p>' +
+      '<div class="film">' + r.film + '</div>' +
+      '<p class="klein">Code bij deze film. Alleen de code van de juiste film werkt.</p>' +
+      '<div class="code">' + r.code + '</div>';
+  }
+  h += '</div></div><div class="wissel">Agent ' + wie + ' · <a href="#" onclick="wissel();return false">andere agent</a></div>';
   app.innerHTML = h;
+  if (r.rol === 'KIJKER') {
+    if (window.YT && YT.Player) maakSpeler(); else laadYoutube();
+    tekenKnop();
+  }
 }
 teken();
 </script>
