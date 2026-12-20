@@ -160,10 +160,15 @@ const MISSIES = [
    Slot 1 = fragment van dossier 6, slot 2 = dossier 2, slot 3 = dossier 9, slot 4 = dossier 3, slot 5 = dossier 8. */
 const FINALE = { code: '62938' };
 
-const OPSLAG = 'kq_terminal_v1';
+/* TESTMODUS: terminal.html?test opent alle 9 dossiers, terminal.html?test=8 de eerste 8 (dan tik je zelf de laatste code in).
+   In testmodus wordt een aparte opslag gebruikt: het echte spel blijft onaangeroerd. */
+const PARAMS = new URLSearchParams(location.search);
+const TEST = PARAMS.has('test') ? Math.max(0, Math.min(9, parseInt(PARAMS.get('test'), 10) || (PARAMS.get('test') === '0' ? 0 : 9))) : null;
+const OPSLAG = TEST === null ? 'kq_terminal_v1' : 'kq_terminal_test';
 let open = [], ontmaskerd = false, bestandHandle = null, laatstOpgeslagen = null;
 try { const o = JSON.parse(localStorage.getItem(OPSLAG) || '{}'); open = o.open || []; ontmaskerd = !!o.ontmaskerd; } catch (e) {}
-if (new URLSearchParams(location.search).has('reset')) { open = []; ontmaskerd = false; bewaar(); }
+if (TEST !== null) { open = Array.from({ length: TEST }, (_, i) => i); ontmaskerd = false; }
+if (PARAMS.has('reset')) { open = []; ontmaskerd = false; bewaar(); }
 /* Opslaan: altijd in de browser (localStorage, overleeft herstarten), en optioneel ook in een bestand op de laptop. */
 function stand() { return { spel: 'kerstquest-terminal', open: open, ontmaskerd: ontmaskerd, tijd: new Date().toISOString() }; }
 function bewaar() {
@@ -180,11 +185,13 @@ async function schrijfBestand(s) {
 function toonOpslag() {
   const el = document.getElementById('opslag');
   if (!el) return;
+  if (TEST !== null) { el.textContent = 'TESTMODUS // ECHTE SPEL ONAANGEROERD'; el.style.color = 'var(--rood)'; return; }
   el.textContent = (laatstOpgeslagen ? 'OPGESLAGEN ' + laatstOpgeslagen.toTimeString().slice(0, 8) : 'OPGESLAGEN') +
     (bestandHandle ? ' + BESTAND' : '');
 }
 /* bestand kiezen waarin de terminal na elk antwoord automatisch opslaat (Chrome en Edge) */
 async function kiesBestand() {
+  if (TEST !== null) { log('Testmodus: geen back-upbestand.', 'rood'); return; }
   if (!window.showSaveFilePicker) { downloadBackup(); return; }
   try {
     bestandHandle = await showSaveFilePicker({ suggestedName: 'kerstquest-backup.json', types: [{ description: 'Kerstquest back-up', accept: { 'application/json': ['.json'] } }] });
@@ -527,6 +534,14 @@ document.getElementById('startknop').onclick = () => {
 tekenDossiers();
 opstart();
 log('Systeem gereed.');
+toonOpslag();
+if (TEST !== null) {
+  log('TESTMODUS: ' + TEST + '/9 dossiers automatisch ontsleuteld. Het echte spel wordt niet aangeraakt.', 'rood');
+  if (TEST === 9) setTimeout(() => {
+    log('ALLE FRAGMENTEN BINNEN. Waarschuwing: dubbelagent gedetecteerd.', 'rood');
+    openFinale();
+  }, 1200);
+}
 </script>
 </body>
 </html>
