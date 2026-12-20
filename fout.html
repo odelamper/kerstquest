@@ -3,121 +3,158 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kerstquest: zoek de fout</title>
+<title>Operatie Kerstster: zoek de fout</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
-  :root{--groen:#0f3d2e;--donker:#0a2a20;--rood:#c0392b;--goud:#e6c36a;--licht:#f7f3e8}
+  :root{--g:#39ff6a;--g2:#1fbf48;--bg:#020804;--rood:#ff3b3b;--geel:#e6ff5a}
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--donker);color:var(--licht);min-height:100vh}
-  #app{max-width:640px;margin:0 auto;padding:20px 16px 60px}
-  h1{font-size:1.7rem;margin:8px 0 4px;color:var(--goud);text-align:center}
-  p{line-height:1.5;margin:8px 0}
-  .sub{text-align:center;opacity:.8;margin-bottom:20px}
-  .kaart{background:var(--groen);border:1px solid rgba(230,195,106,.35);border-radius:14px;padding:16px;margin:14px 0}
-  .rol{display:inline-block;background:var(--rood);border-radius:999px;padding:3px 12px;font-size:.85rem;margin-bottom:8px}
-  button{font:inherit;font-weight:600;background:var(--goud);color:#2b2100;border:0;border-radius:10px;padding:14px 16px;cursor:pointer;width:100%;margin-top:10px}
-  button.stil{background:transparent;color:var(--licht);border:1px solid rgba(247,243,232,.4);font-weight:500}
-  .rolkeuze small{display:block;font-weight:400;opacity:.75;font-size:.85rem}
-  img{display:block;width:100%;border-radius:12px;margin-top:10px}
-  .tip-klein{text-align:center;opacity:.7;font-size:.85rem;margin-top:6px}
-  .lijst label{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid rgba(247,243,232,.25);border-radius:10px;margin-top:8px;cursor:pointer;line-height:1.35}
-  .lijst label.aan{background:rgba(230,195,106,.18);border-color:var(--goud)}
-  .lijst input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--goud)}
-  .teller{text-align:center;margin-top:12px;font-weight:600}
-  .code{font-size:2.2rem;font-weight:800;letter-spacing:6px;color:var(--goud);text-align:center;background:var(--donker);border-radius:10px;padding:14px;margin-top:10px}
-  .melding{text-align:center;min-height:1.4em;margin-top:10px;color:#ffb3a7}
-  .hint{background:var(--donker);border-left:4px solid var(--goud);padding:10px 12px;border-radius:8px;margin-top:10px}
-  .wissel{margin-top:30px;text-align:center;font-size:.85rem;opacity:.7}
-  .wissel a{color:var(--licht)}
+  body{margin:0;background:var(--bg);color:var(--g);font-family:"Share Tech Mono",Consolas,"Courier New",monospace;min-height:100vh}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+  #app{max-width:560px;margin:0 auto;padding:20px 16px 50px}
+  .kop{background:var(--g);color:#001a07;padding:6px 12px;letter-spacing:2px;display:flex;justify-content:space-between}
+  h1{font-size:1.6rem;letter-spacing:3px;text-align:center;margin:22px 0 6px;text-shadow:0 0 10px var(--g)}
+  p{line-height:1.5}
+  .paneel{border:2px solid var(--g);margin-top:16px}
+  .paneel .titel{background:var(--g);color:#001a07;padding:4px 10px;letter-spacing:1px}
+  .paneel .inhoud{padding:14px}
+  button{display:block;width:100%;margin-top:12px;background:transparent;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.2rem;padding:14px;letter-spacing:3px;cursor:pointer}
+  button:active{background:var(--g);color:#001a07}
+  .regel{border-left:3px solid var(--g2);padding-left:10px;margin:8px 0}
+  .foto{display:block;width:100%;border:2px solid var(--g2);cursor:zoom-in;position:relative;z-index:2}
+  .klein{text-align:center;opacity:.75;font-size:.9rem;margin-top:6px}
+  .lijst label{display:flex;gap:12px;align-items:flex-start;padding:12px;border:2px solid var(--g2);margin-top:8px;cursor:pointer;line-height:1.35}
+  .lijst label.aan{border-color:var(--geel);color:var(--geel)}
+  .lijst input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--geel)}
+  .teller{text-align:center;margin-top:12px}
+  .code{display:flex;gap:10px;justify-content:center;margin:10px 0}
+  .code span{width:56px;height:70px;border:2px solid var(--geel);display:flex;align-items:center;justify-content:center;font-size:2.4rem;color:var(--geel);text-shadow:0 0 10px var(--geel)}
+  .code span.leeg{border-style:dashed;border-color:var(--g2);color:var(--g2);text-shadow:none}
+  .melding{color:var(--rood);margin-top:10px;text-align:center}
+  .hint{border-left:3px solid var(--geel);color:var(--geel);padding:8px 10px;margin-top:10px}
+  .wissel{text-align:center;margin-top:26px;font-size:.85rem;opacity:.6}
+  .wissel a{color:var(--g)}
+  #groot{position:fixed;inset:0;background:#000;z-index:10;overflow:auto;display:none}
+  #groot img{display:block;width:100%;margin-top:50px}
+  #groot .sluit{position:fixed;top:0;left:0;right:0;width:auto;margin:0;padding:10px;background:#000;font-size:1rem;z-index:11}
 </style>
 </head>
 <body>
 <div id="app"></div>
+<div id="groot"><button class="sluit" onclick="sluitGroot()">[ SLUITEN ]</button><img id="grootbeeld" alt=""></div>
 <script>
-/* Instellingen.
-   De twee kijkers krijgen elk een foto. Ze weten niet welke de echte is.
-   De speurder heeft een lijst van tien mogelijke verschillen, waarvan er precies vijf kloppen. */
-const FOUT = {
-  fotoA: 'fotos/2.jpg',
-  fotoB: 'fotos/2b.jpg',
-  aantal: 5,
-  verschillen: [
-    { tekst: 'De taxi heeft een andere kleur', juist: true },
-    { tekst: 'Er loopt een persoon minder op het voetpad', juist: false },
-    { tekst: 'Er ontbreekt een zwart-wit paaltje op de weg', juist: true },
-    { tekst: 'Het stopbord is verdwenen', juist: false },
-    { tekst: 'De parasol bij de valet parking heeft een andere kleur', juist: true },
-    { tekst: 'De zwarte auto in het midden is verdwenen', juist: false },
-    { tekst: 'Er ontbreekt een gele streep op het fietspad', juist: true },
-    { tekst: 'Er staat een palmboom minder', juist: false },
-    { tekst: 'Een vlak op de gevel rechts heeft een andere kleur', juist: true },
-    { tekst: 'Het bord "Valet parking" is verdwenen', juist: false }
-  ],
-  tips: [
-    'Twee verschillen liggen op de weg.',
-    'Kijk naar alles wat een opvallende kleur heeft: auto\'s, parasols, gevels.'
-  ],
-  code: '5291'
+/* ==================================================================
+   INSTELLINGEN
+   Twee kijkers krijgen elk een strandfoto. Ze weten niet welke de echte is.
+   Er zijn zes verschillen. Elke speurder heeft een lijst van vijf mogelijke
+   verschillen, waarvan er precies drie kloppen. Juist aangeduid geeft elke
+   speurder twee cijfers. Samen: 5291, in te tikken op de terminal bij dossier 05.
+   Bij een foute controle verschijnt automatisch de volgende tip.
+   ================================================================== */
+const KIJKERS = {
+  Loic:  { foto: 'fotos/strand.jpg',   ander: 'Camie' },
+  Camie: { foto: 'fotos/strand-b.jpg', ander: 'Loic' }
 };
-
-const app = document.getElementById('app');
-let rol = new URLSearchParams(location.search).get('wie');
-let gekozen = [], opgelost = false, melding = '', tipsOpen = 0;
-
-function kies(r) { rol = r; teken(); }
-function wissel() { rol = null; gekozen = []; opgelost = false; melding = ''; tipsOpen = 0; teken(); }
-function vink(i) {
-  gekozen = gekozen.includes(i) ? gekozen.filter(x => x !== i) : gekozen.concat(i);
-  melding = ''; teken();
-}
-function controleer() {
-  if (gekozen.length !== FOUT.aantal) {
-    melding = 'Duid precies ' + FOUT.aantal + ' verschillen aan. Nu zijn het er ' + gekozen.length + '.';
-  } else if (gekozen.every(i => FOUT.verschillen[i].juist)) {
-    opgelost = true;
-  } else {
-    melding = 'Nog niet juist. Minstens één aangeduid verschil klopt niet. Laat de kijkers nog eens goed vergelijken.';
+const SPEURDERS = {
+  Elias: {
+    deel: '52__',
+    lijst: [
+      { tekst: 'Het topje van het meisje heeft een andere kleur', juist: true },
+      { tekst: 'Het meisje draagt op één foto geen bril', juist: false },
+      { tekst: 'De riem van haar tas heeft een andere kleur', juist: true },
+      { tekst: 'De gestreepte rok heeft op één foto geen knoop', juist: false },
+      { tekst: 'De hoed van de jongen in het midden heeft een andere kleur', juist: true }
+    ],
+    tips: [
+      'Laat de kijkers de kleren beschrijven, kleur per kleur, van hoofd tot voeten.',
+      'Twee van jouw drie verschillen zitten bij het meisje.'
+    ]
+  },
+  Mathis: {
+    deel: '__91',
+    lijst: [
+      { tekst: 'Op één foto staat er geen logo op het witte t-shirt', juist: true },
+      { tekst: 'De broek van de jongen rechts heeft een andere kleur', juist: false },
+      { tekst: 'Op één foto staat er geen logo op de zwarte hoed', juist: true },
+      { tekst: 'Er staat een parasol minder op het strand', juist: false },
+      { tekst: 'Rechtsboven in de lucht is er een wolk verdwenen', juist: true }
+    ],
+    tips: [
+      'Laat de kijkers ook de lucht beschrijven, stukje per stukje.',
+      'Twee van jouw drie verschillen zijn logo\'s.'
+    ]
   }
-  teken();
-}
-function tip() { if (tipsOpen < FOUT.tips.length) tipsOpen++; teken(); }
+};
+const AANTAL = 3;   /* echte verschillen per lijst */
 
-function kijker(naam, foto) {
-  return '<h1>👁️ Jij bent ' + naam + '</h1><div class="kaart"><span class="rol">' + naam + '</span>' +
-    '<p>Toon je scherm aan niemand. De andere kijker heeft bijna dezelfde foto, maar er zijn <b>' + FOUT.aantal +
-    ' verschillen</b>. Welke foto de echte is, weten jullie niet.</p>' +
-    '<p>Beschrijf om beurten wat je ziet, stukje per stukje. De speurder luistert mee en duidt de verschillen aan.</p>' +
-    '<a href="' + foto + '" target="_blank"><img src="' + foto + '" alt="Foto"></a>' +
-    '<div class="tip-klein">Tik op de foto om in te zoomen.</div></div>';
+const AGENTEN = ['Elias', 'Camie', 'Mathis', 'Loic'];
+const app = document.getElementById('app');
+let wie = new URLSearchParams(location.search).get('wie');
+try { if (!wie) wie = localStorage.getItem('kq_agent'); } catch (e) {}
+let gekozen = [], opgelost = false, melding = '', fouten = 0;
+try { const o = JSON.parse(localStorage.getItem('kq_fout') || '{}'); if (o.wie === wie) { opgelost = !!o.opgelost; fouten = o.fouten || 0; } } catch (e) {}
+const bewaar = () => { try { localStorage.setItem('kq_fout', JSON.stringify({ wie, opgelost, fouten })); } catch (e) {} };
+
+function kies(n) { wie = n; gekozen = []; opgelost = false; melding = ''; fouten = 0; try { localStorage.setItem('kq_agent', n); } catch (e) {} bewaar(); teken(); }
+function wissel() { wie = null; try { localStorage.removeItem('kq_agent'); } catch (e) {} teken(); }
+function vink(i) { gekozen = gekozen.includes(i) ? gekozen.filter(x => x !== i) : gekozen.concat(i); melding = ''; teken(); }
+function controleer() {
+  const s = SPEURDERS[wie];
+  if (gekozen.length !== AANTAL) melding = 'Duid precies ' + AANTAL + ' verschillen aan. Nu zijn het er ' + gekozen.length + '.';
+  else if (gekozen.every(i => s.lijst[i].juist)) opgelost = true;
+  else { fouten++; melding = 'Nog niet juist. Minstens één aangeduid verschil klopt niet.'; }
+  bewaar(); teken();
+}
+function toonGroot(src) { document.getElementById('grootbeeld').src = src; document.getElementById('groot').style.display = 'block'; }
+function sluitGroot() { document.getElementById('groot').style.display = 'none'; }
+function ploeg() {
+  return '<div class="regel">Kijkers: Loic en Camie, elk met een foto.</div>' +
+    '<div class="regel">Speurders: Elias en Mathis, elk met een lijst.</div>';
+}
+
+function kijker() {
+  const k = KIJKERS[wie];
+  return '<div class="paneel"><div class="titel">JOUW ROL // KIJKER</div><div class="inhoud">' +
+    '<div class="regel">Toon je scherm aan niemand, ook niet aan agent ' + k.ander + '.</div>' +
+    '<div class="regel">Agent ' + k.ander + ' heeft bijna dezelfde foto. Er zijn <b>6 verschillen</b>. Welke foto de echte is, weet niemand.</div>' +
+    '<div class="regel">Beschrijf om beurten wat je ziet. De speurders stellen vragen.</div></div></div>' +
+    '<div class="paneel"><div class="titel">ONDERSCHEPTE FOTO</div><div class="inhoud">' +
+    '<img class="foto" src="' + k.foto + '" alt="Strandfoto" onclick="toonGroot(\'' + k.foto + '\')">' +
+    '<p class="klein">Tik op de foto voor volledig scherm. Draai je gsm en knijp om in te zoomen.</p></div></div>';
 }
 
 function speurder() {
-  let h = '<h1>🔍 Jij bent de speurder</h1><div class="kaart"><span class="rol">Speurder</span>';
-  if (opgelost) return h + '<p>Alle vijf verschillen gevonden! Jouw code:</p><div class="code">' + FOUT.code + '</div></div>';
-  h += '<p>Twee kijkers hebben elk een foto. Jij ziet niets, maar je hebt deze lijst. Luister naar hun beschrijving, stel vragen, en duid de <b>' +
-    FOUT.aantal + '</b> echte verschillen aan.</p><div class="lijst">';
-  FOUT.verschillen.forEach((v, i) => {
+  const s = SPEURDERS[wie];
+  let h = '<div class="paneel"><div class="titel">JOUW ROL // SPEURDER</div><div class="inhoud">';
+  if (opgelost) {
+    return h + '<p>Alle drie juist! Jouw deel van de code:</p><div class="code">' +
+      s.deel.split('').map(c => c === '_' ? '<span class="leeg">_</span>' : '<span>' + c + '</span>').join('') + '</div>' +
+      '<p class="klein">De andere speurder heeft de andere twee cijfers. Tik de volledige code in op de terminal bij dossier 05.</p></div></div>';
+  }
+  h += '<div class="regel">Jij ziet geen foto. Je hebt deze lijst.</div>' +
+    '<div class="regel">Precies <b>' + AANTAL + '</b> verschillen op jouw lijst kloppen. Vraag de kijkers wat ze zien en duid ze aan.</div>' +
+    '<div class="lijst">';
+  s.lijst.forEach((v, i) => {
     const aan = gekozen.includes(i);
-    h += '<label class="' + (aan ? 'aan' : '') + '"><input type="checkbox"' + (aan ? ' checked' : '') +
-      ' onchange="vink(' + i + ')">' + v.tekst + '</label>';
+    h += '<label class="' + (aan ? 'aan' : '') + '"><input type="checkbox"' + (aan ? ' checked' : '') + ' onchange="vink(' + i + ')">' + v.tekst + '</label>';
   });
-  h += '</div><div class="teller">' + gekozen.length + ' / ' + FOUT.aantal + ' aangeduid</div>' +
-    '<button onclick="controleer()">Controleer</button><div class="melding">' + melding + '</div>';
-  for (let t = 0; t < tipsOpen; t++) h += '<div class="hint">💡 ' + FOUT.tips[t] + '</div>';
-  if (tipsOpen < FOUT.tips.length) h += '<button class="stil" onclick="tip()">Tip ' + (tipsOpen + 1) + '</button>';
-  return h + '</div>';
+  h += '</div><div class="teller">' + gekozen.length + ' / ' + AANTAL + ' AANGEDUID</div>' +
+    '<button onclick="controleer()">[ CONTROLEER ]</button><div class="melding">' + melding + '</div>';
+  for (let t = 0; t < Math.min(fouten, s.tips.length); t++) h += '<div class="hint">TIP ' + (t + 1) + ': ' + s.tips[t] + '</div>';
+  return h + '</div></div>';
 }
 
 function teken() {
-  let h;
-  if (!rol) {
-    h = '<h1>🔍 Zoek de fout</h1><p class="sub">Drie spelers, drie gsm\'s. Wie ben jij?</p><div class="rolkeuze">' +
-      '<button onclick="kies(\'kijker1\')">Kijker 1<small>Je krijgt een foto</small></button>' +
-      '<button onclick="kies(\'kijker2\')">Kijker 2<small>Je krijgt een foto</small></button>' +
-      '<button onclick="kies(\'speurder\')">Speurder<small>Je krijgt de lijst met mogelijke verschillen</small></button></div>';
-  } else if (rol === 'kijker1') h = kijker('Kijker 1', FOUT.fotoA);
-  else if (rol === 'kijker2') h = kijker('Kijker 2', FOUT.fotoB);
-  else h = speurder();
-  if (rol) h += '<div class="wissel"><a href="#" onclick="wissel();return false">andere rol kiezen</a></div>';
+  let h = '<div class="kop"><span>OPERATIE KERSTSTER</span><span>DOSSIER 05</span></div>';
+  if (!wie || !AGENTEN.includes(wie)) {
+    h += '<h1>IDENTIFICEER JEZELF</h1><p style="text-align:center">Welke agent ben jij?</p>' +
+      AGENTEN.map(n => '<button onclick="kies(\'' + n + '\')">[ AGENT ' + n.toUpperCase() + ' ]</button>').join('');
+    app.innerHTML = h; return;
+  }
+  h += '<h1>ZOEK DE FOUT</h1>' +
+    '<div class="paneel"><div class="titel">OPDRACHT</div><div class="inhoud">' +
+    '<p>Een foto is onderschept en daarna vervalst. Vind de zes verschillen.</p>' + ploeg() + '</div></div>';
+  h += KIJKERS[wie] ? kijker() : speurder();
+  h += '<div class="wissel">Agent ' + wie + ' · <a href="#" onclick="wissel();return false">andere agent</a></div>';
   app.innerHTML = h;
 }
 teken();
