@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operatie Kerstster: de cijfercode</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{--g:#39ff6a;--g2:#1fbf48;--bg:#020804;--rood:#ff3b3b;--geel:#e6ff5a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--g);font-family:"Share Tech Mono",Consolas,"Courier New",monospace;min-height:100vh}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+  #app{max-width:560px;margin:0 auto;padding:20px 16px 50px}
+  .kop{background:var(--g);color:#001a07;padding:6px 12px;letter-spacing:2px;display:flex;justify-content:space-between}
+  h1{font-size:1.6rem;letter-spacing:3px;text-align:center;margin:22px 0 6px;text-shadow:0 0 10px var(--g)}
+  p{line-height:1.5}
+  .paneel{border:2px solid var(--g);margin-top:16px}
+  .paneel .titel{background:var(--g);color:#001a07;padding:4px 10px;letter-spacing:1px}
+  .paneel .inhoud{padding:14px}
+  button{display:block;width:100%;margin-top:12px;background:transparent;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.2rem;padding:14px;letter-spacing:3px;cursor:pointer}
+  button:active{background:var(--g);color:#001a07}
+  .regel{border-left:3px solid var(--g2);padding-left:10px;margin:8px 0}
+  .cijfers{display:flex;gap:10px;justify-content:center;margin:8px 0 12px}
+  .cijfers span{width:62px;height:76px;border:2px solid var(--geel);display:flex;align-items:center;justify-content:center;font-size:2.6rem;color:var(--geel);text-shadow:0 0 10px var(--geel)}
+  .aanwijzing{font-size:1.2rem;text-align:center;color:var(--geel);line-height:1.5}
+  .klein{text-align:center;opacity:.75;font-size:.9rem;margin-top:6px}
+  .blok{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+  .blok div{border:2px solid var(--g);text-align:center;font-size:1.8rem;padding:8px 0;cursor:pointer;user-select:none}
+  .blok div.weg{border-color:var(--rood);color:var(--rood);text-decoration:line-through;opacity:.6}
+  .blok div.zeker{border-color:var(--geel);color:#001a07;background:var(--geel)}
+  .vakjes{display:flex;gap:10px;justify-content:center;margin-top:12px}
+  .vakjes div{width:62px;height:76px;border:2px dashed var(--g);display:flex;align-items:center;justify-content:center;font-size:2.4rem;cursor:pointer;user-select:none}
+  .hint{border-left:3px solid var(--geel);color:var(--geel);padding:8px 10px;margin-top:10px}
+  .wissel{text-align:center;margin-top:26px;font-size:.85rem;opacity:.6}
+  .wissel a{color:var(--g)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ==================================================================
+   INSTELLINGEN
+   Vier aanwijzingen, één per agent. Samen geven ze precies één code: 0 4 2.
+   Zonder één van de vier blijven er meerdere codes mogelijk, dus iedereen is nodig.
+   De code tikken ze in op de terminal bij dossier 04.
+   ================================================================== */
+const AANWIJZINGEN = {
+  Elias:  { cijfers: '162', tekst: 'Eén cijfer is juist en staat op de juiste plaats.' },
+  Camie:  { cijfers: '863', tekst: 'Geen enkel cijfer is juist.' },
+  Mathis: { cijfers: '501', tekst: 'Eén cijfer is juist, maar staat op de verkeerde plaats.' },
+  Loic:   { cijfers: '450', tekst: 'Twee cijfers zijn juist, maar staan op de verkeerde plaats.' }
+};
+const TIPS = [
+  'Begin bij de aanwijzing waarin geen enkel cijfer juist is. Streep die cijfers meteen weg.',
+  'Het laatste cijfer van de code is een 2.'
+];
+
+const app = document.getElementById('app');
+let wie = new URLSearchParams(location.search).get('wie');
+try { if (!wie) wie = localStorage.getItem('kq_agent'); } catch (e) {}
+let tipsOpen = 0;
+/* kladblok: per cijfer 0 = gewoon, 1 = weggestreept, 2 = zeker; drie vakjes voor de code */
+let blok = Array(10).fill(0), vakjes = ['', '', ''];
+try { const k = JSON.parse(localStorage.getItem('kq_cijfer_blok') || 'null'); if (k) { blok = k.blok; vakjes = k.vakjes; } } catch (e) {}
+const bewaar = () => { try { localStorage.setItem('kq_cijfer_blok', JSON.stringify({ blok, vakjes })); } catch (e) {} };
+
+function kies(n) { wie = n; try { localStorage.setItem('kq_agent', n); } catch (e) {} teken(); }
+function wissel() { wie = null; try { localStorage.removeItem('kq_agent'); } catch (e) {} teken(); }
+function tikCijfer(d) { blok[d] = (blok[d] + 1) % 3; bewaar(); teken(); }
+function tikVakje(i) {
+  const v = vakjes[i] === '' ? 0 : (Number(vakjes[i]) + 1);
+  vakjes[i] = v > 9 ? '' : String(v); bewaar(); teken();
+}
+function wisBlok() { blok = Array(10).fill(0); vakjes = ['', '', '']; bewaar(); teken(); }
+
+function teken() {
+  let h = '<div class="kop"><span>OPERATIE KERSTSTER</span><span>DOSSIER 04</span></div>';
+  if (!wie || !AANWIJZINGEN[wie]) {
+    h += '<h1>IDENTIFICEER JEZELF</h1><p style="text-align:center">Welke agent ben jij?</p>' +
+      Object.keys(AANWIJZINGEN).map(n => '<button onclick="kies(\'' + n + '\')">[ AGENT ' + n.toUpperCase() + ' ]</button>').join('');
+    app.innerHTML = h; return;
+  }
+  const a = AANWIJZINGEN[wie];
+  h += '<h1>DE CIJFERCODE</h1>' +
+    '<div class="paneel"><div class="titel">OPDRACHT</div><div class="inhoud">' +
+    '<p>Een kluis met een code van <b>drie cijfers</b>. Elke agent heeft één aanwijzing over een eerdere poging.</p>' +
+    '<div class="regel">Lees je aanwijzing voor aan de anderen.</div>' +
+    '<div class="regel">Niemand kan het alleen: met maar drie aanwijzingen zijn er nog meerdere codes mogelijk.</div>' +
+    '<div class="regel">Tik de code in op de terminal bij dossier 04.</div></div></div>' +
+    '<div class="paneel"><div class="titel">JOUW AANWIJZING // AGENT ' + wie.toUpperCase() + '</div><div class="inhoud">' +
+    '<div class="cijfers">' + a.cijfers.split('').map(c => '<span>' + c + '</span>').join('') + '</div>' +
+    '<div class="aanwijzing">' + a.tekst + '</div></div></div>' +
+    '<div class="paneel"><div class="titel">KLADBLOK</div><div class="inhoud">' +
+    '<p class="klein">Tik op een cijfer: één keer = weg, twee keer = zeker, drie keer = terug.</p>' +
+    '<div class="blok">' + blok.map((s, d) => '<div class="' + ['', 'weg', 'zeker'][s] + '" onclick="tikCijfer(' + d + ')">' + d + '</div>').join('') + '</div>' +
+    '<p class="klein" style="margin-top:14px">Jullie code: tik op een vakje om het cijfer te veranderen.</p>' +
+    '<div class="vakjes">' + vakjes.map((v, i) => '<div onclick="tikVakje(' + i + ')">' + (v === '' ? '_' : v) + '</div>').join('') + '</div>' +
+    '<button onclick="wisBlok()" style="font-size:1rem;padding:10px">[ KLADBLOK WISSEN ]</button></div></div>';
+  for (let t = 0; t < tipsOpen; t++) h += '<div class="hint">TIP ' + (t + 1) + ': ' + TIPS[t] + '</div>';
+  if (tipsOpen < TIPS.length) h += '<button onclick="tipsOpen++;teken()">[ TIP ' + (tipsOpen + 1) + ' // KOST EEN KERSTLIEDJE ]</button>';
+  h += '<div class="wissel">Agent ' + wie + ' · <a href="#" onclick="wissel();return false">andere agent</a></div>';
+  app.innerHTML = h;
+}
+teken();
+</script>
+</body>
+</html>
