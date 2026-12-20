@@ -3,70 +3,118 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kerstquest: in één lijn</title>
+<title>Operatie Kerstster: in één lijn</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
-  :root{--groen:#0f3d2e;--donker:#0a2a20;--rood:#c0392b;--goud:#e6c36a;--licht:#f7f3e8}
+  :root{--g:#39ff6a;--g2:#1fbf48;--bg:#020804;--rood:#ff3b3b;--geel:#e6ff5a}
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--donker);color:var(--licht);min-height:100vh}
-  #app{max-width:600px;margin:0 auto;padding:20px 16px 60px}
-  h1{font-size:1.7rem;margin:8px 0 4px;color:var(--goud);text-align:center}
-  p{line-height:1.5;margin:8px 0}
-  .kaart{background:var(--groen);border:1px solid rgba(230,195,106,.35);border-radius:14px;padding:16px;margin:14px 0}
-  button{font:inherit;font-weight:600;background:var(--goud);color:#2b2100;border:0;border-radius:10px;padding:14px 16px;cursor:pointer;width:100%;margin-top:10px}
-  button.stil{background:transparent;color:var(--licht);border:1px solid rgba(247,243,232,.4);font-weight:500}
-  .bord{background:#fbf7ec;border-radius:14px;margin-top:12px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-  .bord svg{display:block;width:100%;height:auto}
+  body{margin:0;background:var(--bg);color:var(--g);font-family:"Share Tech Mono",Consolas,"Courier New",monospace;min-height:100vh}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+  #app{max-width:560px;margin:0 auto;padding:20px 16px 50px}
+  .kop{background:var(--g);color:#001a07;padding:6px 12px;letter-spacing:2px;display:flex;justify-content:space-between}
+  h1{font-size:1.6rem;letter-spacing:3px;text-align:center;margin:22px 0 6px;text-shadow:0 0 10px var(--g)}
+  p{line-height:1.5}
+  .paneel{border:2px solid var(--g);margin-top:16px}
+  .paneel .titel{background:var(--g);color:#001a07;padding:4px 10px;letter-spacing:1px}
+  .paneel .inhoud{padding:14px}
+  button{display:block;width:100%;margin-top:12px;background:transparent;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.2rem;padding:14px;letter-spacing:3px;cursor:pointer}
+  button:active{background:var(--g);color:#001a07}
   .rij{display:flex;gap:10px}
-  .status{text-align:center;font-weight:600;margin-top:10px;min-height:1.4em}
-  .status.fout{color:#ffb3a7}
-  .teller{text-align:center;opacity:.75;font-size:.9rem;margin-top:4px}
-  .code{font-size:2.2rem;font-weight:800;letter-spacing:6px;color:var(--goud);text-align:center;background:var(--donker);border-radius:10px;padding:14px;margin-top:10px}
-  .hint{background:var(--donker);border-left:4px solid var(--goud);padding:10px 12px;border-radius:8px;margin-top:10px}
+  .rij button{font-size:1rem;padding:12px 6px;letter-spacing:1px}
+  .regel{border-left:3px solid var(--g2);padding-left:10px;margin:8px 0}
+  .bord{border:2px solid var(--g2);margin-top:6px;touch-action:manipulation;user-select:none;-webkit-user-select:none;position:relative;z-index:2;background:#010501}
+  .bord svg{display:block;width:100%;height:auto;max-height:62vh}
+  .status{text-align:center;margin-top:10px;min-height:1.4em}
+  .status.fout{color:var(--rood)}
+  .teller{text-align:center;opacity:.7;font-size:.9rem;margin-top:4px}
+  .code{display:flex;gap:10px;justify-content:center;margin:10px 0}
+  .code span{width:56px;height:70px;border:2px solid var(--geel);display:flex;align-items:center;justify-content:center;font-size:2.4rem;color:var(--geel);text-shadow:0 0 10px var(--geel)}
+  .code span.leeg{border-style:dashed;border-color:var(--g2);color:var(--g2);text-shadow:none}
+  .klein{text-align:center;opacity:.75;font-size:.9rem}
+  .hint{border-left:3px solid var(--geel);color:var(--geel);padding:8px 10px;margin-top:10px}
+  .wissel{text-align:center;margin-top:26px;font-size:.85rem;opacity:.6}
+  .wissel a{color:var(--g)}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
-/* Instellingen: de figuur (punten en lijnen), de code en de tips. */
-const LIJN = {
-  code: '3852',
-  punten: {
-    T: [3, 0], A1: [2, 1.5], B1: [4, 1.5], A2: [1, 3], B2: [5, 3], A3: [0, 4.5], B3: [6, 4.5],
-    C1: [2.5, 4.5], C2: [3.5, 4.5], D1: [2.5, 5.6], D2: [3.5, 5.6]
+/* ==================================================================
+   INSTELLINGEN
+   Elke agent krijgt een eigen kerstfiguur die in één lijn te tekenen is.
+   Lukt het, dan krijgt die agent één cijfer op een vaste plaats.
+   Samen: 3 8 5 2, in te tikken op de terminal bij dossier 06.
+   Een tip verschijnt vanzelf telkens iemand vastloopt.
+   ================================================================== */
+const FIGUREN = {
+  Elias: {
+    naam: 'de kerstboom', cijfer: '3', plaats: 0, ster: 'T',
+    punten: { T:[3,0], A1:[2,1.5], B1:[4,1.5], A2:[1,3], B2:[5,3], A3:[0,4.5], B3:[6,4.5], C1:[2.5,4.5], C2:[3.5,4.5], D1:[2.5,5.6], D2:[3.5,5.6] },
+    lijnen: [['T','A1'],['T','B1'],['A1','B1'],['A1','A2'],['B1','B2'],['A2','B2'],['A2','A3'],['B2','B3'],
+             ['A3','C1'],['C1','C2'],['C2','B3'],['C1','D1'],['D1','D2'],['D2','C2'],['A1','B2'],['B1','A2']],
+    tips: ['Waar je begint, maakt alles uit.', 'Tel bij elke stip hoeveel lijnen er samenkomen.',
+           'Begin op een van de twee stippen waar de stam aan de boom vastzit.']
   },
-  lijnen: [
-    ['T','A1'], ['T','B1'], ['A1','B1'], ['A1','A2'], ['B1','B2'], ['A2','B2'], ['A2','A3'], ['B2','B3'],
-    ['A3','C1'], ['C1','C2'], ['C2','B3'], ['C1','D1'], ['D1','D2'], ['D2','C2'], ['A1','B2'], ['B1','A2']
-  ],
-  tips: [
-    'Waar je begint, maakt alles uit.',
-    'Tel bij elke stip hoeveel lijnen er samenkomen.',
-    'Begin op een stip waar een oneven aantal lijnen samenkomt. Er zijn er maar twee.'
-  ]
+  Camie: {
+    naam: 'de kerstster', cijfer: '8', plaats: 1,
+    punten: { P1:[3,0], P2:[5.853,2.073], P3:[4.763,5.427], P4:[1.237,5.427], P5:[0.147,2.073] },
+    lijnen: [['P1','P2'],['P2','P3'],['P3','P4'],['P4','P5'],['P5','P1'],['P1','P3'],['P3','P5'],['P5','P2'],['P2','P4'],['P4','P1']],
+    tips: ['Waar de lijnen elkaar kruisen, is geen stip. Daar kan je niet afslaan.',
+           'Bij deze figuur mag je overal beginnen. Je eindigt op dezelfde stip.',
+           'Teken eerst de ster, en daarna de vijf randen eromheen.']
+  },
+  Mathis: {
+    naam: 'het huisje van de Kerstman', cijfer: '5', plaats: 2,
+    punten: { DT:[2,0], LB:[0,2.5], RB:[4,2.5], LO:[0,6], RO:[4,6] },
+    lijnen: [['LB','DT'],['DT','RB'],['LB','RB'],['LB','LO'],['RB','RO'],['LO','RO'],['LB','RO'],['RB','LO']],
+    tips: ['Waar je begint, maakt alles uit.', 'Tel bij elke stip hoeveel lijnen er samenkomen.',
+           'Begin in een van de twee hoeken onderaan.']
+  },
+  Loic: {
+    naam: 'de kerstkaars', cijfer: '2', plaats: 3, vlam: 'F',
+    punten: { F:[2,0], FL:[1.4,1.5], FR:[2.6,1.5], M:[2,3], TL:[1,3], TR:[3,3], BL:[1,7], BR:[3,7] },
+    lijnen: [['F','FL'],['F','FR'],['FL','M'],['FR','M'],['TL','M'],['M','TR'],['TL','BL'],['TR','BR'],['BL','BR'],['BL','TR']],
+    tips: ['Waar je begint, maakt alles uit.', 'Tel bij elke stip hoeveel lijnen er samenkomen.',
+           'Begin op een stip waar drie lijnen samenkomen. Er zijn er maar twee.']
+  }
 };
+const CODE_LENGTE = 4;
 
-const SCHAAL = 52, RAND = 0.8;
-const xs = Object.values(LIJN.punten).map(p => p[0]), ys = Object.values(LIJN.punten).map(p => p[1]);
-const minX = Math.min(...xs), minY = Math.min(...ys);
-const BREED = (Math.max(...xs) - minX + 2 * RAND) * SCHAAL;
-const HOOG = (Math.max(...ys) - minY + 2 * RAND + 0.7) * SCHAAL;   /* extra ruimte bovenaan voor de ster */
-const px = p => [(p[0] - minX + RAND) * SCHAAL, (p[1] - minY + RAND + 0.7) * SCHAAL];
-
+const AGENTEN = ['Elias', 'Camie', 'Mathis', 'Loic'];
 const app = document.getElementById('app');
-let pad = [], gebruikt = [], melding = '', foutMelding = false, tipsOpen = 0;
+let wie = new URLSearchParams(location.search).get('wie');
+try { if (!wie) wie = localStorage.getItem('kq_agent'); } catch (e) {}
+let F, pad = [], gebruikt = [], melding = '', foutMelding = false, vastTeller = 0, opgelost = false, telde = false;
 
-const klaar = () => gebruikt.length === LIJN.lijnen.length;
-function vrijeLijnen(v) {
-  return LIJN.lijnen.map((l, i) => i).filter(i => !gebruikt.includes(i) && LIJN.lijnen[i].includes(v));
+function laad() {
+  F = FIGUREN[wie]; pad = []; gebruikt = []; melding = ''; vastTeller = 0; opgelost = false; telde = false;
+  try { const o = JSON.parse(localStorage.getItem('kq_lijn_' + wie) || '{}'); opgelost = !!o.opgelost; vastTeller = o.vast || 0; } catch (e) {}
 }
-function vast() { return pad.length > 0 && !klaar() && vrijeLijnen(pad[pad.length - 1]).length === 0; }
+const bewaar = () => { try { localStorage.setItem('kq_lijn_' + wie, JSON.stringify({ opgelost, vast: vastTeller })); } catch (e) {} };
+function kies(n) { wie = n; try { localStorage.setItem('kq_agent', n); } catch (e) {} laad(); teken(); }
+function wissel() { wie = null; try { localStorage.removeItem('kq_agent'); } catch (e) {} teken(); }
+
+const klaar = () => opgelost || gebruikt.length === F.lijnen.length;
+const vrij = v => F.lijnen.map((l, i) => i).filter(i => !gebruikt.includes(i) && F.lijnen[i].includes(v));
+const vast = () => pad.length > 0 && !klaar() && vrij(pad[pad.length - 1]).length === 0;
+
+/* afmetingen van de figuur */
+const SCHAAL = 52, RAND = 0.8;
+function maat() {
+  const xs = Object.values(F.punten).map(p => p[0]), ys = Object.values(F.punten).map(p => p[1]);
+  const minX = Math.min(...xs), minY = Math.min(...ys), boven = (F.ster || F.vlam) ? 0.7 : 0;
+  return { minX, minY, boven,
+    B: (Math.max(...xs) - minX + 2 * RAND) * SCHAAL,
+    H: (Math.max(...ys) - minY + 2 * RAND + boven) * SCHAAL };
+}
+function px(p) { const m = maat(); return [(p[0] - m.minX + RAND) * SCHAAL, (p[1] - m.minY + RAND + m.boven) * SCHAAL]; }
 
 function tik(e) {
   if (klaar() || vast()) return;
-  const svg = document.getElementById('bordsvg'), r = svg.getBoundingClientRect();
-  const fx = (e.clientX - r.left) / r.width * BREED, fy = (e.clientY - r.top) / r.height * HOOG;
+  const m = maat(), svg = document.getElementById('bordsvg'), r = svg.getBoundingClientRect();
+  const fx = (e.clientX - r.left) / r.width * m.B, fy = (e.clientY - r.top) / r.height * m.H;
   let beste = null, afstand = 1e9;
-  for (const [naam, p] of Object.entries(LIJN.punten)) {
+  for (const [naam, p] of Object.entries(F.punten)) {
     const [x, y] = px(p), d = Math.hypot(x - fx, y - fy);
     if (d < afstand) { afstand = d; beste = naam; }
   }
@@ -75,70 +123,82 @@ function tik(e) {
   if (pad.length === 0) { pad.push(beste); teken(); return; }
   const hier = pad[pad.length - 1];
   if (beste === hier) return;
-  const i = LIJN.lijnen.findIndex(l => (l[0] === hier && l[1] === beste) || (l[1] === hier && l[0] === beste));
+  const i = F.lijnen.findIndex(l => (l[0] === hier && l[1] === beste) || (l[1] === hier && l[0] === beste));
   if (i < 0) { melding = 'Daar loopt geen lijn naartoe.'; foutMelding = true; }
   else if (gebruikt.includes(i)) { melding = 'Die lijn heb je al getekend.'; foutMelding = true; }
   else { gebruikt.push(i); pad.push(beste); }
-  teken();
+  if (gebruikt.length === F.lijnen.length) opgelost = true;
+  if (vast() && !telde) { vastTeller++; telde = true; }   /* elke keer vastlopen geeft de volgende tip */
+  bewaar(); teken();
 }
-function terug() {
-  if (klaar()) return;
-  if (gebruikt.length) { gebruikt.pop(); pad.pop(); } else pad = [];
-  melding = ''; teken();
-}
-function opnieuw() { pad = []; gebruikt = []; melding = ''; teken(); }
+function terug() { if (klaar()) return; if (gebruikt.length) { gebruikt.pop(); pad.pop(); } else pad = []; telde = false; melding = ''; teken(); }
+function opnieuw() { pad = []; gebruikt = []; melding = ''; telde = false; teken(); }
 
 function bordSvg() {
-  const af = klaar();
-  let s = '<svg id="bordsvg" viewBox="0 0 ' + BREED + ' ' + HOOG + '" onclick="tik(event)">';
-  /* ster als versiering boven de top (geen punt om op te tikken) */
-  const [tx, ty] = px(LIJN.punten.T);
-  const ster = []; for (let k = 0; k < 10; k++) {
-    const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 9 : 22;
-    ster.push((tx + r * Math.cos(a)).toFixed(1) + ',' + (ty - 34 + r * Math.sin(a)).toFixed(1));
+  const m = maat(), af = klaar();
+  let s = '<svg id="bordsvg" viewBox="0 0 ' + m.B + ' ' + m.H + '" onclick="tik(event)">';
+  if (F.ster) {           /* versiering: ster boven de top */
+    const [tx, ty] = px(F.punten[F.ster]), st = [];
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 9 : 22; st.push((tx + rr * Math.cos(a)).toFixed(1) + ',' + (ty - 34 + rr * Math.sin(a)).toFixed(1)); }
+    s += '<polygon points="' + st.join(' ') + '" fill="#e6ff5a" opacity=".8"/>';
   }
-  s += '<polygon points="' + ster.join(' ') + '" fill="#e6c36a" stroke="#a8862f" stroke-width="2"/>';
-  /* alle lijnen van de figuur, licht */
-  LIJN.lijnen.forEach(([a, b]) => {
-    const [x1, y1] = px(LIJN.punten[a]), [x2, y2] = px(LIJN.punten[b]);
-    s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#d9d0bb" stroke-width="5" stroke-linecap="round"/>';
+  if (F.vlam) {           /* versiering: gloed boven de vlam */
+    const [tx, ty] = px(F.punten[F.vlam]);
+    s += '<circle cx="' + tx + '" cy="' + (ty - 22) + '" r="12" fill="#e6ff5a" opacity=".35"/><circle cx="' + tx + '" cy="' + (ty - 22) + '" r="6" fill="#e6ff5a" opacity=".8"/>';
+  }
+  const kleur = af ? '#e6ff5a' : '#39ff6a';
+  F.lijnen.forEach(([a, b], i) => {
+    const [x1, y1] = px(F.punten[a]), [x2, y2] = px(F.punten[b]), aan = af || gebruikt.includes(i);
+    s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (aan ? kleur : '#1c5a2c') +
+      '" stroke-width="' + (aan ? 7 : 5) + '" stroke-linecap="round"/>';
   });
-  /* getekende lijnen */
-  gebruikt.forEach(i => {
-    const [a, b] = LIJN.lijnen[i], [x1, y1] = px(LIJN.punten[a]), [x2, y2] = px(LIJN.punten[b]);
-    s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (af ? '#1f8a4c' : '#c0392b') +
-      '" stroke-width="7" stroke-linecap="round"/>';
-  });
-  /* punten */
   const hier = pad[pad.length - 1];
-  for (const [naam, p] of Object.entries(LIJN.punten)) {
+  for (const [naam, p] of Object.entries(F.punten)) {
     const [x, y] = px(p);
-    if (naam === hier && !af) s += '<circle cx="' + x + '" cy="' + y + '" r="17" fill="none" stroke="#e6c36a" stroke-width="5"/>';
-    s += '<circle cx="' + x + '" cy="' + y + '" r="10" fill="' + (af ? '#1f8a4c' : '#1d1d1d') + '"/>';
+    if (naam === hier && !af) s += '<circle cx="' + x + '" cy="' + y + '" r="17" fill="none" stroke="#e6ff5a" stroke-width="4"/>';
+    s += '<circle cx="' + x + '" cy="' + y + '" r="10" fill="' + (af ? '#e6ff5a' : '#39ff6a') + '" stroke="#020804" stroke-width="3"/>';
   }
   return s + '</svg>';
 }
 
+function codeVakjes() {
+  let h = '<div class="code">';
+  for (let k = 0; k < CODE_LENGTE; k++) h += k === F.plaats ? '<span>' + F.cijfer + '</span>' : '<span class="leeg">_</span>';
+  return h + '</div>';
+}
+
 function status() {
-  if (klaar()) return '<div class="status">Gelukt! De hele kerstboom in één lijn.</div><p>Jouw code:</p><div class="code">' + LIJN.code + '</div>';
-  if (vast()) return '<div class="status fout">Vast! Vanaf hier kan je nergens meer heen. Begin opnieuw, misschien ergens anders?</div>';
+  if (klaar()) return '<div class="status">GELUKT. ' + F.naam.toUpperCase() + ' IN ÉÉN LIJN.</div><p class="klein">Jouw cijfer, op deze plaats in de code:</p>' + codeVakjes() +
+    '<p class="klein">De andere agenten hebben de andere cijfers. Help wie nog bezig is, en tik dan samen de code in op de terminal bij dossier 06.</p>';
+  if (vast()) return '<div class="status fout">VAST. Vanaf hier kan je nergens meer heen. Begin opnieuw.</div>';
   if (melding) return '<div class="status' + (foutMelding ? ' fout' : '') + '">' + melding + '</div>';
   if (pad.length === 0) return '<div class="status">Tik op de stip waar je wil beginnen.</div>';
   return '<div class="status">Tik op de volgende stip.</div>';
 }
 
 function teken() {
-  let h = '<h1>🎄 In één lijn</h1><div class="kaart">' +
-    '<p>Teken de hele kerstboom <b>in één lijn</b>: zonder je pen op te heffen en zonder een lijn twee keer te tekenen. Tik van stip naar stip.</p>' +
-    '<div class="bord">' + bordSvg() + '</div>' + status() +
-    '<div class="teller">' + gebruikt.length + ' van ' + LIJN.lijnen.length + ' lijnen</div>';
-  if (!klaar()) {
-    h += '<div class="rij"><button class="stil" onclick="terug()">↶ Laatste weg</button><button class="stil" onclick="opnieuw()">Opnieuw</button></div>';
-    for (let t = 0; t < tipsOpen; t++) h += '<div class="hint">💡 Tip ' + (t + 1) + ': ' + LIJN.tips[t] + '</div>';
-    if (tipsOpen < LIJN.tips.length) h += '<button class="stil" onclick="tipsOpen++;teken()">Tip ' + (tipsOpen + 1) + '</button>';
+  let h = '<div class="kop"><span>OPERATIE KERSTSTER</span><span>DOSSIER 06</span></div>';
+  if (!wie || !FIGUREN[wie]) {
+    h += '<h1>IDENTIFICEER JEZELF</h1><p style="text-align:center">Welke agent ben jij?</p>' +
+      AGENTEN.map(n => '<button onclick="kies(\'' + n + '\')">[ AGENT ' + n.toUpperCase() + ' ]</button>').join('');
+    app.innerHTML = h; return;
   }
-  app.innerHTML = h + '</div>';
+  h += '<h1>IN ÉÉN LIJN</h1>' +
+    '<div class="paneel"><div class="titel">OPDRACHT</div><div class="inhoud">' +
+    '<div class="regel">Elke agent krijgt een eigen figuur. Teken ze <b>in één lijn</b>: zonder je vinger op te heffen en zonder een lijn twee keer te tekenen.</div>' +
+    '<div class="regel">Tik van stip naar stip. Wie klaar is, krijgt één cijfer van de code.</div>' +
+    '<div class="regel">Loop je vast, dan krijg je een tip.</div></div></div>' +
+    '<div class="paneel"><div class="titel">JOUW FIGUUR // ' + F.naam.toUpperCase() + '</div><div class="inhoud">' +
+    '<div class="bord">' + bordSvg() + '</div>' + status();
+  if (!klaar()) {
+    h += '<div class="teller">' + gebruikt.length + ' VAN ' + F.lijnen.length + ' LIJNEN</div>' +
+      '<div class="rij"><button onclick="terug()">[ LAATSTE WEG ]</button><button onclick="opnieuw()">[ OPNIEUW ]</button></div>';
+    for (let t = 0; t < Math.min(vastTeller, F.tips.length); t++) h += '<div class="hint">TIP ' + (t + 1) + ': ' + F.tips[t] + '</div>';
+  }
+  h += '</div></div><div class="wissel">Agent ' + wie + ' · <a href="#" onclick="wissel();return false">andere agent</a></div>';
+  app.innerHTML = h;
 }
+if (wie && FIGUREN[wie]) laad();
 teken();
 </script>
 </body>
