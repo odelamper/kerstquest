@@ -47,7 +47,31 @@
   .stempel{position:absolute;top:8px;right:8px;font-size:.75rem;border:1px solid var(--g);padding:1px 6px}
 
   /* rechterkolom */
-  .rechterkolom{display:grid;grid-template-rows:1fr 150px;gap:10px;min-height:0}
+  .rechterkolom{display:grid;grid-template-rows:1fr 265px;gap:10px;min-height:0}
+  /* agenten: groene geditherde portretten op draaiende kaartjes, met een raster als vloer */
+  .agentvak{position:relative;display:flex;justify-content:space-around;align-items:center;perspective:700px;overflow:hidden;padding:8px 6px 4px !important}
+  .agentvak::before{content:"";position:absolute;left:-30%;right:-30%;bottom:-40%;height:85%;transform:rotateX(72deg);transform-origin:bottom;
+    background:linear-gradient(rgba(57,255,106,.35) 1px,transparent 1px) 0 0/100% 18px,linear-gradient(90deg,rgba(57,255,106,.35) 1px,transparent 1px) 0 0/26px 100%;
+    animation:vloer 2.5s linear infinite;mask-image:linear-gradient(transparent,#000 60%)}
+  @keyframes vloer{to{background-position:0 18px,0 0}}
+  .agent{position:relative;width:22%;transform-style:preserve-3d;animation:draai 7s ease-in-out infinite alternate;z-index:1}
+  .agent:nth-child(2){animation-delay:-1.8s}.agent:nth-child(3){animation-delay:-3.6s}.agent:nth-child(4){animation-delay:-5.4s}
+  @keyframes draai{from{transform:rotateY(-28deg) rotateX(6deg)}to{transform:rotateY(28deg) rotateX(6deg)}}
+  .agent .kaart{position:relative;border:2px solid var(--g);background:#010501;box-shadow:0 0 12px rgba(57,255,106,.35),inset 0 0 18px rgba(57,255,106,.15);overflow:hidden}
+  .agent .kaart::before{content:"";position:absolute;inset:0;transform:translateZ(-8px);border:1px solid var(--g2)}
+  .agent img{display:block;width:100%;image-rendering:pixelated;filter:drop-shadow(0 0 3px rgba(57,255,106,.7))}
+  .agent .kaart::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 1px,transparent 1px 3px)}
+  .agent .straal{position:absolute;left:0;right:0;height:2px;background:rgba(57,255,106,.8);box-shadow:0 0 10px var(--g);top:0;animation:straal 3s linear infinite;z-index:2}
+  .agent:nth-child(2) .straal{animation-delay:-.8s}.agent:nth-child(3) .straal{animation-delay:-1.6s}.agent:nth-child(4) .straal{animation-delay:-2.3s}
+  @keyframes straal{to{top:100%}}
+  .agent .hoek{position:absolute;width:10px;height:10px;border:2px solid var(--geel);z-index:3}
+  .agent .hoek.a{top:-4px;left:-4px;border-right:0;border-bottom:0}.agent .hoek.b{top:-4px;right:-4px;border-left:0;border-bottom:0}
+  .agent .hoek.c{bottom:-4px;left:-4px;border-right:0;border-top:0}.agent .hoek.d{bottom:-4px;right:-4px;border-left:0;border-top:0}
+  .agent .naam{text-align:center;font-size:.85rem;margin-top:5px;letter-spacing:2px;background:rgba(2,8,4,.8)}
+  .agent .stat{text-align:center;font-size:.65rem;opacity:.7}
+  .agent.melding .kaart{border-color:var(--geel);box-shadow:0 0 22px rgba(230,255,90,.8)}
+  .agent.melding .naam{color:#001a07;background:var(--geel)}
+  .agent.melding img{filter:drop-shadow(0 0 4px var(--geel)) brightness(1.3)}
   canvas{display:block;width:100%;height:100%}
   .log{font-size:1.18rem;line-height:1.5;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
   .log div{margin-top:6px}
@@ -185,7 +209,7 @@
     </div>
     <div class="rechterkolom">
       <div class="paneel"><div class="titel"><span>LOGBOEK</span><span>SYS</span></div><div class="inhoud"><div class="log" id="log"></div></div></div>
-      <div class="paneel"><div class="titel"><span>SIGNAAL // KANAAL 24-12</span><span id="hz">0 Hz</span></div><div class="inhoud"><canvas id="signaal"></canvas></div></div>
+      <div class="paneel"><div class="titel"><span>AGENTEN // IDENTIFICATIE</span><span id="agentstatus">4/4 ACTIEF</span></div><div class="inhoud agentvak" id="agentvak"></div></div>
     </div>
   </div>
 
@@ -377,6 +401,7 @@ function log(tekst, klasse) {
   if (klasse) r.className = klasse;
   r.textContent = '[' + t + '] ' + tekst;
   logEl.appendChild(r);
+  if (typeof agentMelding === 'function') agentMelding(tekst);
   while (logEl.children.length > 40) logEl.removeChild(logEl.firstChild);
 }
 const RUIS = ['Pakket ontvangen van knooppunt ', 'Handdruk OK met agent ', 'Sleutel geroteerd: ', 'Ping satelliet NOORDPOOL-', 'Rendierpositie bijgewerkt: sector ', 'Firewall controle ', 'Sneeuwfilter actief op kanaal '];
@@ -781,28 +806,26 @@ function maakCanvas(id) {
   return [c, ctx];
 }
 
-/* ---------- signaal-animatie ---------- */
-const [sc, sx] = maakCanvas('signaal');
-let fase = 0;
-function signaal() {
-  const w = sc.width, h = sc.height;
-  sx.clearRect(0, 0, w, h);
-  sx.strokeStyle = 'rgba(57,255,106,.18)'; sx.lineWidth = 1;
-  for (let x = 0; x < w; x += w / 10) { sx.beginPath(); sx.moveTo(x, 0); sx.lineTo(x, h); sx.stroke(); }
-  for (let y = 0; y < h; y += h / 4) { sx.beginPath(); sx.moveTo(0, y); sx.lineTo(w, y); sx.stroke(); }
-  sx.strokeStyle = '#39ff6a'; sx.lineWidth = 2.5 * devicePixelRatio; sx.shadowColor = '#39ff6a'; sx.shadowBlur = 8;
-  sx.beginPath();
-  for (let x = 0; x <= w; x += 3) {
-    const t = x / w * 14 + fase;
-    const y = h / 2 + Math.sin(t) * h * .28 * Math.sin(t * .23 + fase * .3) + Math.sin(t * 3.1) * h * .08;
-    x ? sx.lineTo(x, y) : sx.moveTo(x, y);
-  }
-  sx.stroke(); sx.shadowBlur = 0;
-  fase += .05;
-  document.getElementById('hz').textContent = (2412 + Math.round(Math.sin(fase) * 40)) + ' Hz';
-  requestAnimationFrame(signaal);
+/* ---------- agenten-paneel ---------- */
+/* Portretten in de map agenten: groen geditherd met maak.py. Ontbreekt er een, dan toont het paneel een silhouet. */
+const AGENTFOTOS = { ELIAS: 'agenten/elias.png', CAMIE: 'agenten/camie.png', MATHIS: 'agenten/mathis.png', LOIC: 'agenten/loic.png' };
+const AGENTSTATUS = ['ACTIEF', 'OP MISSIE', 'LUISTERT', 'ONTCIJFERT', 'IN POSITIE', 'CAMOUFLAGE AAN'];
+document.getElementById('agentvak').innerHTML = Object.keys(AGENTFOTOS).map(n =>
+  '<div class="agent" id="ag' + n + '"><div class="kaart"><img src="' + AGENTFOTOS[n] + '" alt="" onerror="this.onerror=null;this.src=\'agenten/onbekend.png\'">' +
+  '<div class="straal"></div></div><i class="hoek a"></i><i class="hoek b"></i><i class="hoek c"></i><i class="hoek d"></i>' +
+  '<div class="naam">' + n + '</div><div class="stat" id="st' + n + '">ACTIEF</div></div>').join('');
+setInterval(() => {
+  const n = Object.keys(AGENTFOTOS)[Math.floor(Math.random() * 4)];
+  document.getElementById('st' + n).textContent = AGENTSTATUS[Math.floor(Math.random() * AGENTSTATUS.length)];
+}, 3500);
+/* noemt het logboek een agent, dan licht zijn kaartje even op */
+function agentMelding(tekst) {
+  Object.keys(AGENTFOTOS).forEach(n => {
+    if (!new RegExp('\\b' + n + '\\b').test(tekst.toUpperCase())) return;
+    const el = document.getElementById('ag' + n); if (!el) return;
+    el.classList.add('melding'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('melding'), 3200);
+  });
 }
-signaal();
 
 /* ---------- opstartsequentie ---------- */
 const OPSTART = [
