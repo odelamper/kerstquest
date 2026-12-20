@@ -116,13 +116,35 @@
   @keyframes eop{from{transform:scale(.8);opacity:0}}
   #eind .verder{margin-top:auto}
   #eind .tekst{font-size:1.2rem;line-height:1.5}
-  #eind .overzicht{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0}
-  #eind .overzicht div{border:2px solid var(--g2);padding:10px 4px;text-align:center;font-size:1rem}
-  #eind .overzicht div b{display:block;font-size:2.2rem;letter-spacing:4px;margin-top:6px}
-  #eind .overzicht div.bekend{border-color:var(--geel);color:var(--geel)}
+  #eind .overzicht{flex:1;display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-content:center}
+  #eind .overzicht.verborgen,#eind .fotokader.verborgen,#eind .estatus.verborgen{display:none}
+  #eind .overzicht .hslot svg{width:138px}
   #eind .leider{margin-top:18px;font-size:.9rem;opacity:.5}
   #eind .leider input{background:#000;border:1px solid var(--g2);color:var(--g);font:inherit;width:120px;letter-spacing:4px;text-align:center}
-  .slotlijst{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:20px}
+  .slotlijst{display:flex;gap:26px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+  /* hangsloten */
+  .hslot{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .hslot svg{width:150px;height:auto;display:block;overflow:visible}
+  .hslot .code{font-size:2.2rem;letter-spacing:6px;color:var(--geel);text-shadow:0 0 10px var(--geel);min-height:1.2em}
+  .hslot .code.onbekend{color:var(--g2);text-shadow:none}
+  .hslot.valt{animation:valt .7s cubic-bezier(.3,1.5,.5,1) both}
+  @keyframes valt{from{transform:translateY(-120vh)}}
+  /* tussenscherm na de 9e code */
+  #tussen{position:fixed;inset:0;background:#000;z-index:46;display:flex;flex-direction:column;align-items:center;padding:28px 40px;gap:18px;animation:tin .8s}
+  #tussen.verborgen{display:none}
+  @keyframes tin{from{opacity:0}}
+  #tussen h2{font-size:2.2rem;letter-spacing:6px;margin:0;text-shadow:0 0 14px var(--g)}
+  #tussen .fragrij{display:grid;grid-template-columns:repeat(9,1fr);gap:12px;width:100%;max-width:1300px}
+  #tussen .frag{border:2px solid var(--g2);text-align:center;padding:8px 0;opacity:0;transform:scale(.6);transition:opacity .4s,transform .4s}
+  #tussen .frag.aan{opacity:1;transform:none}
+  #tussen .frag small{display:block;font-size:.85rem;opacity:.7}
+  #tussen .frag b{font-size:2.1rem;letter-spacing:4px}
+  #tussen .frag.flikker b{animation:flik .18s 6 alternate}
+  @keyframes flik{to{color:var(--rood);opacity:.4}}
+  #tussen pre{font:inherit;font-size:1.45rem;line-height:1.5;white-space:pre-wrap;max-width:1200px;width:100%;margin:0;min-height:6.5em}
+  #tussen .slotrij{display:flex;gap:30px;justify-content:center;min-height:260px}
+  #tussen .start{border:2px solid var(--g);padding:12px 34px;font-size:1.5rem;cursor:pointer;letter-spacing:4px}
+  #tussen .start:hover{background:var(--g);color:#001a07}
   .slot{border:2px solid var(--geel);padding:12px 18px;color:var(--geel)}
   .slot b{display:block;font-size:2.6rem;letter-spacing:8px;margin-top:6px;text-shadow:0 0 12px var(--geel)}
   .voet .knop.finaleknop{border-color:var(--geel);color:var(--geel)}
@@ -163,13 +185,22 @@
   <div class="start verborgen" id="startknop">[ START OPERATIE ]</div>
 </div>
 
+<div id="tussen" class="verborgen">
+  <h2>ALLE FRAGMENTEN ONTVANGEN</h2>
+  <div class="fragrij" id="fragrij"></div>
+  <pre id="tussentekst"></pre>
+  <div class="slotrij" id="slotrij"></div>
+  <div class="start verborgen" id="tussenknop" onclick="naTussen()">[ START HET EINDSPEL ]</div>
+</div>
+
 <div id="eind" class="verborgen">
   <div class="ekop"><b>KQ-TERMINAL</b><span>// EINDSPEL: DE DUBBELAGENT</span><span class="rechts" id="eteller"></span></div>
   <div class="emid">
     <div class="epan"><div class="etit"><span>ONDERSCHEPT BEELD</span><span id="escherpte">SCHERPTE 0%</span></div>
       <div class="ein">
+        <div class="overzicht verborgen" id="eoverzicht"></div>
         <div class="fotokader" id="ekader"><img id="efoto" alt="Onderschept beeld" style="filter:blur(60px) grayscale(1)"><div class="raster"></div><div class="scan"></div></div>
-        <div class="estatus"><span id="etijd">0.0 s</span><div class="ebalk"><div id="etijdbalk"></div></div><span id="esterren">★★</span></div>
+        <div class="estatus" id="estatusbalk"><span id="etijd">0.0 s</span><div class="ebalk"><div id="etijdbalk"></div></div><span id="esterren">★★</span></div>
       </div>
     </div>
     <div class="epan"><div class="etit"><span id="erechtstitel">OPDRACHT</span><span>INLICHTINGEN</span></div>
@@ -214,8 +245,12 @@ const FINALE = { code: '62938' };   /* ook de noodcode voor de spelleider op het
    hoe meer inlichtingen: welk dossier vals is, of welk dossier welk slot opent.
    Per foto: het bestand, de vraag, vier antwoorden en het nummer van het juiste (0 = het eerste). */
 const RONDES = [
+  { foto: 'eindronde/foto1.jpg', vraag: 'Wie is de 4de chef van links?', opties: ['Camie', 'Alicia', 'Amelie', 'Delphine'], juist: 1 },
+  { foto: 'eindronde/foto2.jpg', vraag: 'Waar bevinden Mathis en Camie zich?', opties: ['Piccadilly Circus', 'Leicester Square', 'Trafalgar Square', 'Covent Garden'], juist: 2 },
+  /* foto 3 tot 5: voorlopig de eerste foto, te vervangen */
+  { foto: 'eindronde/foto1.jpg', vraag: 'Wie is de 4de chef van links?', opties: ['Camie', 'Alicia', 'Amelie', 'Delphine'], juist: 1 },
+  { foto: 'eindronde/foto1.jpg', vraag: 'Wie is de 4de chef van links?', opties: ['Camie', 'Alicia', 'Amelie', 'Delphine'], juist: 1 },
   { foto: 'eindronde/foto1.jpg', vraag: 'Wie is de 4de chef van links?', opties: ['Camie', 'Alicia', 'Amelie', 'Delphine'], juist: 1 }
-  /* foto 2 tot 5 komen hier, in dezelfde vorm */
 ];
 const EDUUR = 35;              /* na zoveel seconden is een foto volledig scherp */
 const TRAPPEN = [              /* hoe sneller, hoe meer inlichtingen */
@@ -224,6 +259,11 @@ const TRAPPEN = [              /* hoe sneller, hoe meer inlichtingen */
   { tot: 999, aantal: 0, tekst: 'na 25 s' }
 ];
 const ESTRAF = 5;              /* seconden erbij bij een fout antwoord */
+/* De sloten dragen een sticker met een naam. SLOTNAMEN volgt de finalecode: slot 1 tot 5.
+   Slot 1 (dossier 6, 846) = Francesco, slot 2 (dossier 2, 205) = Martin, slot 3 (dossier 9, 724) = Flash,
+   slot 4 (dossier 3, 963) = Luigi, slot 5 (dossier 8, 650) = Guido. */
+const SLOTNAMEN = ['Francesco', 'Martin', 'Flash', 'Luigi', 'Guido'];
+const SLOTVOLGORDE = ['Flash', 'Martin', 'Luigi', 'Guido', 'Francesco'];   /* volgorde op het scherm, van links naar rechts */
 
 /* TESTMODUS: terminal.html?test opent alle 9 dossiers, terminal.html?test=8 de eerste 8 (dan tik je zelf de laatste code in).
    In testmodus wordt een aparte opslag gebruikt: het echte spel blijft onaangeroerd. */
@@ -401,7 +441,7 @@ function tekenDossiers() {
       let stempel = 'ONTSLEUTELD';
       const k = kennis(i);
       if (k === 'vals') { d.className += ' vals'; stempel = 'VERVALST'; }
-      else if (k) { d.className += ' echt'; stempel = 'SLOT ' + k; }
+      else if (k) { d.className += ' echt'; stempel = SLOTNAMEN[k - 1].toUpperCase(); }
       d.innerHTML = '<div class="groot">' + (i + 1) + '</div><div class="nr">' + nr + '</div><div class="naam">' + m.naam + '</div>' +
         '<div class="stempel">' + stempel + '</div><div class="fragment">' + m.fragment + '</div>';
     } else {
@@ -501,7 +541,7 @@ let estart = 0, estraf = 0, eloopt = false, egekozen = [], egeblokkeerd = false,
 function openFinale() {
   if (allesBekend()) { toonSloten(); return; }
   document.getElementById('eind').classList.remove('verborgen');
-  if (!eind.gestart) return toonEindIntro();
+  if (!eind.gestart) { document.getElementById('eind').classList.add('verborgen'); return toonTussen(); }
   if (eind.tegoed > 0) return toonInlichtingen(true);
   if (eind.ronde < RONDES.length) return toonRondeStart();
   toonOverzicht();
@@ -511,6 +551,9 @@ function eKop() {
   document.getElementById('eteller').textContent = eind.ronde < RONDES.length ? 'FOTO ' + (eind.ronde + 1) + ' / ' + RONDES.length : 'OVERZICHT';
 }
 function resetFoto(src) {
+  ['ekader', 'estatusbalk'].forEach(id => document.getElementById(id).classList.remove('verborgen'));
+  document.querySelector('#eind .etit span').textContent = 'ONDERSCHEPT BEELD';
+  document.getElementById('eoverzicht').classList.add('verborgen');
   const f = efoto(); if (src) f.src = encodeURI(src);
   f.style.transition = ''; f.style.filter = 'blur(60px) grayscale(1)';
   document.getElementById('ekader').classList.remove('ontsleuteld');
@@ -609,8 +652,8 @@ function eKies(soort) {
   } else {
     const slot = [1, 2, 3, 4, 5].find(s => !Object.values(eind.koppel).includes(s)); if (!slot) return;
     const n = ECHT[slot - 1]; eind.koppel[n] = slot; piep(900, .2);
-    ekaartjes.push('<div class="kaartje"><small>KOPPELING</small>DOSSIER 0' + n + ' OPENT SLOT ' + slot + '</div>');
-    log('Inlichting: dossier 0' + n + ' opent slot ' + slot + '.', 'geel');
+    ekaartjes.push('<div class="kaartje"><small>KOPPELING</small>DOSSIER 0' + n + ' OPENT HET SLOT VAN ' + SLOTNAMEN[slot - 1].toUpperCase() + '</div>');
+    log('Inlichting: dossier 0' + n + ' opent het slot van ' + SLOTNAMEN[slot - 1] + '.', 'geel');
   }
   eind.tegoed--; afleiden(); if (allesBekend()) eind.tegoed = 0;
   bewaar(); toonInlichtingen();
@@ -620,9 +663,13 @@ function toonOverzicht() {
   document.getElementById('ekader').classList.add('ontsleuteld');
   document.getElementById('erechtstitel').textContent = 'OVERZICHT';
   if (allesBekend()) { sluitFinale(); toonSloten(); return; }
-  const bekendeSloten = [1, 2, 3, 4, 5].map(s => { const n = ECHT[s - 1]; return eind.koppel[n] ? MISSIES[n - 1].fragment : null; });
-  let h = '<div class="vraag">WAT JULLIE WETEN</div><div class="overzicht">' +
-    bekendeSloten.map((f, k) => '<div class="' + (f ? 'bekend' : '') + '">SLOT ' + (k + 1) + '<b>' + (f || '???') + '</b></div>').join('') + '</div>' +
+  ['ekader', 'estatusbalk'].forEach(id => document.getElementById(id).classList.add('verborgen'));
+  const ov = document.getElementById('eoverzicht'); ov.classList.remove('verborgen');
+  ov.innerHTML = SLOTVOLGORDE.map(naam => { const s = SLOTNAMEN.indexOf(naam) + 1, n = ECHT[s - 1];
+    return slotHtml(naam, eind.koppel[n] ? MISSIES[n - 1].fragment : null); }).join('');
+  document.querySelector('#eind .etit span').textContent = 'DE VIJF SLOTEN';
+  document.getElementById('escherpte').textContent = Object.keys(eind.koppel).length + ' / 5 GEKEND';
+  let h = '<div class="vraag">WAT JULLIE WETEN</div>' +
     '<div class="tekst">' + (eind.vals.length ? 'Vervalst: dossier ' + eind.vals.map(n => '0' + n).join(', ') + '. ' : '') +
     'De andere fragmenten staan in het dossier. Probeer ze uit op de sloten die nog open moeten.</div>' +
     '<button class="verder" onclick="sluitFinale()">[ TOON HET DOSSIER ]</button>' +
@@ -633,9 +680,62 @@ function leiderCode() {
   if (norm(document.getElementById('leidercode').value) !== FINALE.code) return;
   ontmaskerd = true; bewaar(); log('DUBBELAGENT ONTMASKERD door de spelleider.', 'geel'); sluitFinale(); toonSloten();
 }
+/* een hangslot met een sticker; code = fragment of null (onbekend) */
+function slotHtml(naam, code, open, klasse) {
+  const ring = open ? 'translate(0,-22)' : '';
+  const svg = '<svg viewBox="0 0 150 210">' +
+    '<path d="M40 92 V52 a35 35 0 0 1 70 0 V92" fill="none" stroke="#c9d2cc" stroke-width="13" stroke-linecap="round" transform="' + ring + '"/>' +
+    '<rect x="18" y="86" width="114" height="118" rx="16" fill="#111" stroke="#39ff6a" stroke-width="2"/>' +
+    [0, 1, 2].map(k => '<rect x="96" y="' + (104 + k * 30) + '" width="30" height="22" rx="4" fill="#cfd6d0"/>' +
+      '<text x="111" y="' + (121 + k * 30) + '" font-size="17" text-anchor="middle" fill="#111" font-family="monospace">' +
+      (code ? code[k] : '?') + '</text>').join('') +
+    '<rect x="26" y="112" width="62" height="58" rx="6" fill="#e6ff5a" transform="rotate(-6 57 141)"/>' +
+    '<text x="57" y="146" font-size="' + (naam.length > 7 ? 11 : 14) + '" text-anchor="middle" fill="#001a07" font-family="monospace" font-weight="bold" transform="rotate(-6 57 141)">' + naam.toUpperCase() + '</text>' +
+    '</svg>';
+  return '<div class="hslot ' + (klasse || '') + '">' + svg + '<div class="code' + (code ? '' : ' onbekend') + '">' + (code || '???') + '</div></div>';
+}
+const wacht = ms => new Promise(r => setTimeout(r, ms));
+async function typ(el, tekst) {
+  for (let k = 0; k <= tekst.length; k++) { el.textContent = el.dataset.vast + tekst.slice(0, k) + '█'; if (k % 2) piep(1800, .01); await wacht(24); }
+  el.dataset.vast += tekst + '\n'; el.textContent = el.dataset.vast;
+}
+let tussenBezig = false;
+async function toonTussen() {
+  if (tussenBezig) return; tussenBezig = true;
+  const scherm = document.getElementById('tussen'), rij = document.getElementById('fragrij'),
+    tekst = document.getElementById('tussentekst'), sloten = document.getElementById('slotrij'), knop = document.getElementById('tussenknop');
+  rij.innerHTML = MISSIES.map((m, i) => '<div class="frag" id="tf' + i + '"><small>DOSSIER 0' + (i + 1) + '</small><b>' + m.fragment + '</b></div>').join('');
+  tekst.dataset.vast = ''; tekst.textContent = ''; sloten.innerHTML = ''; knop.classList.add('verborgen');
+  scherm.classList.remove('verborgen');
+  await wacht(700);
+  for (let i = 0; i < 9; i++) { document.getElementById('tf' + i).classList.add('aan'); piep(500 + i * 60, .08); await wacht(260); }
+  await wacht(600);
+  await typ(tekst, '> Negen fragmenten ontsleuteld. Negen codes van drie cijfers.');
+  await wacht(500);
+  await typ(tekst, '> Maar de kluis heeft maar vijf sloten.');
+  for (const naam of SLOTVOLGORDE) {
+    sloten.insertAdjacentHTML('beforeend', slotHtml(naam, null, false, 'valt'));
+    await wacht(250); piep(90, .25, 'square'); await wacht(300);
+  }
+  await wacht(500);
+  await typ(tekst, '> Vier codes zijn vals: een dubbelagent heeft ze tussen de echte gestoken.');
+  for (let i = 0; i < 9; i++) document.getElementById('tf' + i).classList.add('flikker');
+  await wacht(1200);
+  await typ(tekst, '> Elk slot draagt een codenaam. Welke code opent welk slot?');
+  await wacht(400);
+  await typ(tekst, '> Ontsleutel de onderschepte beelden. Hoe sneller, hoe meer inlichtingen.');
+  knop.classList.remove('verborgen'); tussenBezig = false;
+}
+function naTussen() {
+  document.getElementById('tussen').classList.add('verborgen');
+  eind.gestart = true; bewaar();
+  document.getElementById('eind').classList.remove('verborgen');
+  toonRondeStart();
+}
+
 function toonSloten() {
-  document.getElementById('slotlijst').innerHTML = FINALE.code.split('').map((c, k) =>
-    '<div class="slot">SLOT ' + (k + 1) + '<b>' + MISSIES[Number(c) - 1].fragment + '</b></div>').join('');
+  document.getElementById('slotlijst').innerHTML = SLOTVOLGORDE.map(naam => {
+    const s = SLOTNAMEN.indexOf(naam) + 1; return slotHtml(naam, MISSIES[ECHT[s - 1] - 1].fragment, true); }).join('');
   document.getElementById('slotscherm').classList.remove('verborgen');
 }
 
