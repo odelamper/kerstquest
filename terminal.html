@@ -47,9 +47,10 @@
   .stempel{position:absolute;top:8px;right:8px;font-size:.75rem;border:1px solid var(--g);padding:1px 6px}
 
   /* rechterkolom */
-  .rechterkolom{display:grid;grid-template-rows:1.1fr 1fr .8fr;gap:10px;min-height:0}
+  .rechterkolom{display:grid;grid-template-rows:1fr 150px;gap:10px;min-height:0}
   canvas{display:block;width:100%;height:100%}
-  .log{font-size:.9rem;line-height:1.45;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+  .log{font-size:1.18rem;line-height:1.5;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+  .log div{margin-top:6px}
   .log .rood{color:var(--rood)}
   .log .geel{color:var(--geel)}
 
@@ -96,7 +97,10 @@
   #eind .ezones .zone:last-child{border-right:0}
   #eind .ezones .zone.nu{opacity:1;font-weight:bold}
   #eind .ezones .zone span{position:relative;z-index:2;color:#000;mix-blend-mode:normal;background:rgba(255,255,255,.75);padding:0 4px}
-  #eind .ezones .vul{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.35);z-index:1;pointer-events:none}
+  #eind .ezones{height:34px}
+  #eind .ezones .vul{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(0,0,0,.6);z-index:1;pointer-events:none}
+  #eind .ezones .lijn{position:absolute;top:-9px;bottom:-9px;width:5px;margin-left:-2px;left:0;background:#ff2020;box-shadow:0 0 8px #ff2020,0 0 18px #ff2020;z-index:4;pointer-events:none;border-radius:2px}
+  #eind .ezones .lijn::after{content:"";position:absolute;top:-8px;left:-6px;border:8px solid transparent;border-top-color:#ff2020}
   #eind.verborgen{display:none}
   #eind .ekop{display:flex;gap:18px;align-items:center;background:var(--g);color:#001a07;padding:6px 14px;font-size:1.1rem}
   #eind .ekop b{font-size:1.35rem;letter-spacing:2px}
@@ -180,7 +184,6 @@
       <div class="inhoud"><div class="rooster" id="rooster"></div></div>
     </div>
     <div class="rechterkolom">
-      <div class="paneel"><div class="titel"><span>NETWERK // AGENTEN</span><span>LIVE</span></div><div class="inhoud"><canvas id="netwerk"></canvas></div></div>
       <div class="paneel"><div class="titel"><span>LOGBOEK</span><span>SYS</span></div><div class="inhoud"><div class="log" id="log"></div></div></div>
       <div class="paneel"><div class="titel"><span>SIGNAAL // KANAAL 24-12</span><span id="hz">0 Hz</span></div><div class="inhoud"><canvas id="signaal"></canvas></div></div>
     </div>
@@ -587,7 +590,7 @@ function tekenZones() {
   document.getElementById('ezones').innerHTML = TRAPPEN.filter(x => x.tot <= ZONE_MAX).map((x, k) => {
     const w = x.tot - vorige; vorige = x.tot;
     return '<div class="zone" id="zone' + k + '" style="flex:' + w + ';background:' + x.kleur + '"><span>' + x.tekst + '</span></div>';
-  }).join('') + '<div class="vul" id="zonevul"></div>';
+  }).join('') + '<div class="vul" id="zonevul"></div><div class="lijn" id="zonelijn"></div>';
 }
 function resetFoto(src) {
   ['ekader', 'estatusbalk'].forEach(id => document.getElementById(id).classList.remove('verborgen'));
@@ -626,7 +629,8 @@ function animeerEind() {
   efoto().style.filter = 'blur(' + blur.toFixed(1) + 'px) grayscale(' + Math.max(0, 1 - f * 1.5).toFixed(2) + ')';
   document.getElementById('escherpte').textContent = 'SCHERPTE ' + Math.round(e * 100) + '%';
   document.getElementById('etijd').textContent = t.toFixed(1) + ' s';
-  document.getElementById('zonevul').style.width = Math.min(100, t / ZONE_MAX * 100) + '%';
+  const pos = Math.min(100, t / ZONE_MAX * 100) + '%';
+  document.getElementById('zonevul').style.width = pos; document.getElementById('zonelijn').style.left = pos;
   const tr = etrap(t), ti = TRAPPEN.indexOf(tr);
   document.querySelectorAll('#ezones .zone').forEach((z, k) => z.classList.toggle('nu', k === ti));
   document.getElementById('esterren').textContent = tr.tekst; document.getElementById('esterren').style.color = tr.kleur;
@@ -769,29 +773,13 @@ function toonSloten() {
 /* ---------- klok ---------- */
 setInterval(() => document.getElementById('klok').textContent = new Date().toTimeString().slice(0, 8), 1000);
 
-/* ---------- netwerk-animatie ---------- */
+/* ---------- canvas-hulp ---------- */
 function maakCanvas(id) {
   const c = document.getElementById(id), ctx = c.getContext('2d');
   function maat() { const r = c.getBoundingClientRect(); c.width = r.width * devicePixelRatio; c.height = r.height * devicePixelRatio; }
   maat(); addEventListener('resize', maat);
   return [c, ctx];
 }
-const [nc, nx] = maakCanvas('netwerk');
-const knopen = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), vx: (Math.random() - .5) * .0015, vy: (Math.random() - .5) * .0015 }));
-function netwerk() {
-  const w = nc.width, h = nc.height;
-  nx.clearRect(0, 0, w, h);
-  knopen.forEach(k => { k.x += k.vx; k.y += k.vy; if (k.x < 0 || k.x > 1) k.vx *= -1; if (k.y < 0 || k.y > 1) k.vy *= -1; });
-  nx.lineWidth = 1 * devicePixelRatio;
-  for (let a = 0; a < knopen.length; a++) for (let b = a + 1; b < knopen.length; b++) {
-    const dx = (knopen[a].x - knopen[b].x) * w, dy = (knopen[a].y - knopen[b].y) * h, d = Math.hypot(dx, dy);
-    if (d < w * .22) { nx.strokeStyle = 'rgba(57,255,106,' + (1 - d / (w * .22)) * .7 + ')'; nx.beginPath(); nx.moveTo(knopen[a].x * w, knopen[a].y * h); nx.lineTo(knopen[b].x * w, knopen[b].y * h); nx.stroke(); }
-  }
-  nx.fillStyle = '#39ff6a';
-  knopen.forEach(k => { nx.beginPath(); nx.arc(k.x * w, k.y * h, 2.6 * devicePixelRatio, 0, 7); nx.fill(); });
-  requestAnimationFrame(netwerk);
-}
-netwerk();
 
 /* ---------- signaal-animatie ---------- */
 const [sc, sx] = maakCanvas('signaal');
