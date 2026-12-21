@@ -58,7 +58,7 @@ let wie = null, stroom = null, klaar = false;
 function kop() { return '<div class="kop"><span>OPERATIE KERSTSTER</span><span>AANMELDEN</span></div>'; }
 function keuze() {
   stopCamera();
-  app.innerHTML = kop() + '<h1>IDENTIFICEER JEZELF</h1><p class="midden">De terminal is vergrendeld. Alleen echte agenten krijgen toegang.</p>' +
+  app.innerHTML = kop() + '<h1>IDENTIFICEER JEZELF</h1><p class="midden">De terminal is vergrendeld. Alleen echte agenten krijgen toegang.</p><p class="midden" style="font-size:.75rem;opacity:.4">v3</p>' +
     AGENTEN.map(n => '<button onclick="kies(\'' + n + '\')">[ AGENT ' + n.toUpperCase() + ' ]</button>').join('');
 }
 function kies(n) {
