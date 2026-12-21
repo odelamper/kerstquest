@@ -294,6 +294,7 @@
   <div class="start" style="border-width:1px;font-size:1rem" onclick="document.getElementById('slotscherm').classList.add('verborgen')">[ TOON HET DOSSIER ]</div>
 </div>
 
+<script src="mqtt.min.js"></script>
 <script>
 /* ==================================================================
    INSTELLINGEN
@@ -864,9 +865,10 @@ function agentMelding(tekst) {
 }
 
 /* ---------- vergrendeld scherm: aanmelden met de gsm ---------- */
-const KANAAL = 'kerstquest-zwz36dcrmi7a5c';   /* moet gelijk zijn aan KANAAL in checkin.html */
+const KANAAL = 'kerstquest/zwz36dcrmi7a5c/checkin/';   /* moet gelijk zijn aan KANAAL in checkin.html */
+const BROKERS = PARAMS.get('broker') ? [PARAMS.get('broker')] : ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 const SLOTAGENTEN = ['ELIAS', 'CAMIE', 'MATHIS', 'LOIC'];
-let bron = null;
+let bronnen = [];
 function tekenSlotIds(nieuw) {
   document.getElementById('slotids').innerHTML = SLOTAGENTEN.map(n => {
     const binnen = slot.binnen.includes(n);
@@ -889,15 +891,25 @@ function slotToets(e) {
   const k = Number(e.key); if (k >= 1 && k <= 4) aangemeld(SLOTAGENTEN[k - 1]);
 }
 function verbindKanaal() {
-  if (TEST !== null && !PARAMS.has('slotnet')) { document.getElementById('slotnet').textContent = 'TESTMODUS: TOETSEN 1 TOT 4 MELDEN AAN'; return; }
-  try {
-    bron = new EventSource('https://ntfy.sh/' + KANAAL + '/sse?since=' + (slot.start - 5));
-    bron.onopen = () => document.getElementById('slotnet').textContent = 'GEHEIM KANAAL: VERBONDEN';
-    bron.onerror = () => document.getElementById('slotnet').textContent = 'GEHEIM KANAAL: OPNIEUW VERBINDEN...';
-    bron.onmessage = e => {
-      try { const d = JSON.parse(e.data); const m = /^CHECKIN:([A-Z]+)$/.exec((d.message || '').trim()); if (m) aangemeld(m[1]); } catch (x) {}
-    };
-  } catch (e) { document.getElementById('slotnet').textContent = 'GEEN VERBINDING. SPELLEIDER: TOETSEN 1 TOT 4'; }
+  const net = document.getElementById('slotnet');
+  if (TEST !== null && !PARAMS.has('slotnet')) { net.textContent = 'TESTMODUS: TOETSEN 1 TOT 4 MELDEN AAN'; return; }
+  if (typeof mqtt === 'undefined') { net.textContent = 'GEEN VERBINDING. SPELLEIDER: TOETSEN 1 TOT 4'; return; }
+  const status = () => { const n = bronnen.filter(c => c.connected).length;
+    net.textContent = n ? 'GEHEIM KANAAL: VERBONDEN (' + n + '/' + BROKERS.length + ')' : 'GEHEIM KANAAL: VERBINDEN...'; };
+  BROKERS.forEach(url => {
+    const c = mqtt.connect(url, { connectTimeout: 8000, reconnectPeriod: 3000, clientId: 'kq-terminal-' + Math.random().toString(16).slice(2, 8) });
+    c.on('connect', () => { c.subscribe(KANAAL + '+', { qos: 1 }); status(); });
+    c.on('close', status); c.on('offline', status);
+    c.on('message', (topic, data) => {
+      try {
+        if (!data.length) return;
+        const d = JSON.parse(data.toString());
+        /* oude aanmeldingen (van een test) negeren; 1 minuut speling voor klokken die niet gelijk lopen */
+        if (d.t >= slot.start - 60) aangemeld(String(d.agent).toUpperCase());
+      } catch (x) {}
+    });
+    bronnen.push(c);
+  });
 }
 function aangemeld(naam) {
   if (slot.ontgrendeld || !SLOTAGENTEN.includes(naam) || slot.binnen.includes(naam)) return;
@@ -909,7 +921,9 @@ function aangemeld(naam) {
 }
 function ontgrendel() {
   slot.ontgrendeld = true; bewaar();
-  if (bron) { bron.close(); bron = null; }
+  /* bewaarde aanmeldingen op de servers wissen, zodat een volgende test niet vanzelf ontgrendelt */
+  bronnen.forEach(c => { try { SLOTAGENTEN.forEach(n => c.publish(KANAAL + n, '', { qos: 1, retain: true })); setTimeout(() => c.end(), 1500); } catch (e) {} });
+  bronnen = [];
   const ti = document.getElementById('slottitel');
   ti.textContent = 'TOEGANG VERLEEND'; ti.classList.add('vrij');
   document.getElementById('slotsub').textContent = 'WELKOM, AGENTEN';

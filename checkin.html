@@ -38,14 +38,17 @@
 </head>
 <body>
 <div id="app"></div>
+<script src="mqtt.min.js"></script>
 <script>
 /* ==================================================================
    AANMELDEN BIJ DE TERMINAL
    Elke agent scant zijn gezicht (een nep-scan: het camerabeeld verlaat de gsm niet).
-   Daarna stuurt de gsm één klein bericht "CHECKIN:NAAM" naar een geheim kanaal op ntfy.sh.
+   Daarna stuurt de gsm één klein bericht naar een geheim kanaal op twee gratis MQTT-servers.
    De terminal luistert op hetzelfde kanaal en ontgrendelt als alle vier binnen zijn.
    ================================================================== */
-const KANAAL = 'kerstquest-zwz36dcrmi7a5c';   /* moet gelijk zijn aan KANAAL in terminal.html */
+const KANAAL = 'kerstquest/zwz36dcrmi7a5c/checkin/';   /* moet gelijk zijn aan KANAAL in terminal.html */
+const BROKERS = new URLSearchParams(location.search).get('broker') ? [new URLSearchParams(location.search).get('broker')]
+  : ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 const AGENTEN = ['Elias', 'Camie', 'Mathis', 'Loic'];
 const SCANDUUR = 6500;
 
@@ -125,8 +128,7 @@ function scan() {
 async function meldAan(poging) {
   poging = poging || 1;
   try {
-    const r = await fetch('https://ntfy.sh/' + KANAAL, { method: 'POST', body: 'CHECKIN:' + wie.toUpperCase() });
-    if (!r.ok) throw new Error(r.status);
+    await publiceer(wie.toUpperCase());
     klaar = true; stopCamera(); bevestigd();
   } catch (e) {
     if (poging < 3) return setTimeout(() => meldAan(poging + 1), 1200);
@@ -135,6 +137,23 @@ async function meldAan(poging) {
       '<button onclick="meldAan()">[ OPNIEUW VERSTUREN ]</button>' +
       '<div class="wissel"><a href="#" onclick="keuze();return false">andere agent</a></div>';
   }
+}
+/* stuurt de aanmelding naar beide servers; geslaagd zodra één ervan ze bevestigt */
+function publiceer(naam) {
+  return new Promise((ok, fout) => {
+    let gelukt = false, mislukt = 0;
+    const stop = setTimeout(() => { if (!gelukt) fout(new Error('timeout')); }, 10000);
+    BROKERS.forEach(url => {
+      let c;
+      try { c = mqtt.connect(url, { connectTimeout: 8000, reconnectPeriod: 0, clientId: 'kq-' + naam.toLowerCase() + '-' + Math.random().toString(16).slice(2, 8) }); }
+      catch (e) { if (++mislukt === BROKERS.length) { clearTimeout(stop); fout(e); } return; }
+      c.on('connect', () => c.publish(KANAAL + naam, JSON.stringify({ agent: naam, t: Math.floor(Date.now() / 1000) }), { qos: 1, retain: true }, err => {
+        if (!err && !gelukt) { gelukt = true; clearTimeout(stop); ok(); }
+        setTimeout(() => c.end(true), 300);
+      }));
+      c.on('error', () => { c.end(true); if (++mislukt === BROKERS.length && !gelukt) { clearTimeout(stop); fout(new Error('geen server')); } });
+    });
+  });
 }
 function bevestigd() {
   app.innerHTML = kop() + '<div class="midden"><div class="groot">IDENTITEIT BEVESTIGD</div><div>AGENT ' + wie.toUpperCase() + '</div>' +
