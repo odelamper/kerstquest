@@ -17,7 +17,7 @@
   .midden{text-align:center}
   button{display:block;width:100%;margin-top:12px;background:transparent;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.2rem;padding:14px;letter-spacing:3px;cursor:pointer}
   button:active{background:var(--g);color:#001a07}
-  .scanner{position:relative;width:100%;aspect-ratio:3/4;border:2px solid var(--g);margin-top:14px;overflow:hidden;background:#000}
+  .scanner{position:relative;height:min(48vh,100vw);aspect-ratio:3/4;max-width:100%;margin:10px auto 0;border:2px solid var(--g);overflow:hidden;background:#000}
   .scanner video,.scanner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .scanner video{transform:scaleX(-1);filter:grayscale(1) contrast(1.4) brightness(1.1) sepia(1) hue-rotate(65deg) saturate(3)}
   .scanner img{image-rendering:pixelated;object-fit:contain;opacity:.9}
@@ -26,7 +26,10 @@
   .scanner .tekst{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:1.05rem;color:var(--geel);text-shadow:0 0 6px #000}
   .balk{height:16px;border:1px solid var(--g);margin-top:12px;position:relative}
   .balk div{position:absolute;inset:0;width:0;background:var(--g);box-shadow:0 0 10px var(--g)}
-  .regels{margin-top:10px;min-height:7em;font-size:.95rem;line-height:1.5}
+  /* de nieuwste regels onderaan, oudere schuiven er bovenaan uit: altijd zichtbaar zonder scrollen */
+  .regels{margin-top:10px;min-height:4.6em;font-size:.95rem;line-height:1.5}
+  .regels div{animation:inschuif .35s}
+  @keyframes inschuif{from{transform:translateY(100%);opacity:0}}
   .regels .ok{color:var(--geel)}
   .groot{font-size:1.6rem;color:var(--geel);text-shadow:0 0 12px var(--geel);margin:18px 0 6px;letter-spacing:2px}
   .portret{width:60%;margin:16px auto 0;border:2px solid var(--geel);box-shadow:0 0 18px rgba(230,255,90,.5)}
@@ -70,7 +73,7 @@ function kies(n) {
 }
 
 async function startScan() {
-  app.innerHTML = kop() + '<h1>SCAN AGENT ' + wie.toUpperCase() + '</h1>' +
+  app.innerHTML = kop() + '<h1 style="margin:12px 0 0">SCAN AGENT ' + wie.toUpperCase() + '</h1>' +
     '<div class="scanner" id="scanner"><div class="ovaal"></div><canvas id="laag"></canvas><div class="tekst" id="stekst">CAMERA STARTEN...</div></div>' +
     '<div class="balk"><div id="sbalk"></div></div><div class="regels" id="regels"></div>';
   const sc = document.getElementById('scanner');
@@ -118,6 +121,7 @@ function scan() {
     document.getElementById('stekst').textContent = f < 1 ? 'BIOMETRIE ' + Math.round(f * 100) + '%' : 'IDENTITEIT BEVESTIGD';
     while (getoond < stappen.length && f >= stappen[getoond][0]) {
       document.getElementById('regels').insertAdjacentHTML('beforeend', '<div>&gt; ' + stappen[getoond][1] + ' ... <span class="ok">OK</span></div>');
+      const rg = document.getElementById('regels'); while (rg.children.length > 3) rg.removeChild(rg.firstChild);   /* alleen de laatste drie */
       getoond++;
     }
     if (f < 1) requestAnimationFrame(frame); else setTimeout(meldAan, 500);
