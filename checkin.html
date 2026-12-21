@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operatie Kerstster: aanmelden</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{--g:#39ff6a;--g2:#1fbf48;--bg:#020804;--rood:#ff3b3b;--geel:#e6ff5a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--g);font-family:"Share Tech Mono",Consolas,"Courier New",monospace;min-height:100vh}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);z-index:50}
+  #app{max-width:560px;margin:0 auto;padding:20px 16px 50px}
+  .kop{background:var(--g);color:#001a07;padding:6px 12px;letter-spacing:2px;display:flex;justify-content:space-between}
+  h1{font-size:1.5rem;letter-spacing:3px;text-align:center;margin:22px 0 6px;text-shadow:0 0 10px var(--g)}
+  p{line-height:1.5}
+  .midden{text-align:center}
+  button{display:block;width:100%;margin-top:12px;background:transparent;border:2px solid var(--g);color:var(--g);font:inherit;font-size:1.2rem;padding:14px;letter-spacing:3px;cursor:pointer}
+  button:active{background:var(--g);color:#001a07}
+  .scanner{position:relative;width:100%;aspect-ratio:3/4;border:2px solid var(--g);margin-top:14px;overflow:hidden;background:#000}
+  .scanner video,.scanner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .scanner video{transform:scaleX(-1);filter:grayscale(1) contrast(1.4) brightness(1.1) sepia(1) hue-rotate(65deg) saturate(3)}
+  .scanner img{image-rendering:pixelated;object-fit:contain;opacity:.9}
+  .scanner canvas{position:absolute;inset:0;width:100%;height:100%}
+  .ovaal{position:absolute;left:14%;right:14%;top:10%;bottom:16%;border:3px dashed var(--geel);border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.45)}
+  .scanner .tekst{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:1.05rem;color:var(--geel);text-shadow:0 0 6px #000}
+  .balk{height:16px;border:1px solid var(--g);margin-top:12px;position:relative}
+  .balk div{position:absolute;inset:0;width:0;background:var(--g);box-shadow:0 0 10px var(--g)}
+  .regels{margin-top:10px;min-height:7em;font-size:.95rem;line-height:1.5}
+  .regels .ok{color:var(--geel)}
+  .groot{font-size:1.6rem;color:var(--geel);text-shadow:0 0 12px var(--geel);margin:18px 0 6px;letter-spacing:2px}
+  .portret{width:60%;margin:16px auto 0;border:2px solid var(--geel);box-shadow:0 0 18px rgba(230,255,90,.5)}
+  .portret img{display:block;width:100%;image-rendering:pixelated}
+  .fout{color:var(--rood)}
+  .wissel{text-align:center;margin-top:26px;font-size:.85rem;opacity:.6}
+  .wissel a{color:var(--g)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ==================================================================
+   AANMELDEN BIJ DE TERMINAL
+   Elke agent scant zijn gezicht (een nep-scan: het camerabeeld verlaat de gsm niet).
+   Daarna stuurt de gsm één klein bericht "CHECKIN:NAAM" naar een geheim kanaal op ntfy.sh.
+   De terminal luistert op hetzelfde kanaal en ontgrendelt als alle vier binnen zijn.
+   ================================================================== */
+const KANAAL = 'kerstquest-zwz36dcrmi7a5c';   /* moet gelijk zijn aan KANAAL in terminal.html */
+const AGENTEN = ['Elias', 'Camie', 'Mathis', 'Loic'];
+const SCANDUUR = 6500;
+
+const app = document.getElementById('app');
+let wie = null, stroom = null, klaar = false;
+
+function kop() { return '<div class="kop"><span>OPERATIE KERSTSTER</span><span>AANMELDEN</span></div>'; }
+function keuze() {
+  stopCamera();
+  app.innerHTML = kop() + '<h1>IDENTIFICEER JEZELF</h1><p class="midden">De terminal is vergrendeld. Alleen echte agenten krijgen toegang.</p>' +
+    AGENTEN.map(n => '<button onclick="kies(\'' + n + '\')">[ AGENT ' + n.toUpperCase() + ' ]</button>').join('');
+}
+function kies(n) {
+  wie = n; try { localStorage.setItem('kq_agent', n); } catch (e) {}
+  app.innerHTML = kop() + '<h1>GEZICHTSSCAN</h1>' +
+    '<p class="midden">Agent ' + n + ', houd je gsm recht voor je gezicht en blijf stil kijken.</p>' +
+    '<button onclick="startScan()">[ START GEZICHTSSCAN ]</button>' +
+    '<div class="wissel">Agent ' + n + ' · <a href="#" onclick="keuze();return false">andere agent</a></div>';
+}
+
+async function startScan() {
+  app.innerHTML = kop() + '<h1>SCAN AGENT ' + wie.toUpperCase() + '</h1>' +
+    '<div class="scanner" id="scanner"><div class="ovaal"></div><canvas id="laag"></canvas><div class="tekst" id="stekst">CAMERA STARTEN...</div></div>' +
+    '<div class="balk"><div id="sbalk"></div></div><div class="regels" id="regels"></div>';
+  const sc = document.getElementById('scanner');
+  try {
+    stroom = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    const v = document.createElement('video'); v.autoplay = true; v.muted = true; v.playsInline = true; v.srcObject = stroom;
+    sc.prepend(v);
+  } catch (e) {
+    /* geen camera of geen toestemming: dan scannen we het silhouet uit het dossier */
+    const img = document.createElement('img'); img.src = 'agenten/onbekend.png'; sc.prepend(img);
+  }
+  scan();
+}
+function stopCamera() { if (stroom) { stroom.getTracks().forEach(t => t.stop()); stroom = null; } }
+
+function scan() {
+  const cv = document.getElementById('laag'), ctx = cv.getContext('2d');
+  const r = cv.getBoundingClientRect(); cv.width = r.width * devicePixelRatio; cv.height = r.height * devicePixelRatio;
+  const W = cv.width, H = cv.height, start = performance.now();
+  const punten = Array.from({ length: 26 }, () => ({ x: .3 + Math.random() * .4, y: .2 + Math.random() * .55 }));
+  const stappen = [
+    [.05, 'Gezicht gedetecteerd'], [.25, 'Ogen, neus en mond gemeten'], [.45, 'Kerstmuts-filter uitgeschakeld'],
+    [.65, 'Vergelijken met het geheime dossier'], [.85, 'Vingerafdruk van de chocolade gecontroleerd']
+  ];
+  let getoond = 0;
+  function frame(nu) {
+    const f = Math.min(1, (nu - start) / SCANDUUR);
+    ctx.clearRect(0, 0, W, H);
+    /* raster */
+    ctx.strokeStyle = 'rgba(57,255,106,.18)'; ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += W / 12) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += H / 16) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    /* scanlijn */
+    const sy = (Math.sin(nu / 420) * .5 + .5) * H;
+    ctx.fillStyle = 'rgba(57,255,106,.8)'; ctx.shadowColor = '#39ff6a'; ctx.shadowBlur = 16; ctx.fillRect(0, sy - 2, W, 4); ctx.shadowBlur = 0;
+    /* meetpunten en lijnen */
+    const n = Math.floor(punten.length * Math.min(1, f * 1.4));
+    ctx.strokeStyle = 'rgba(230,255,90,.6)'; ctx.fillStyle = '#e6ff5a';
+    for (let k = 0; k < n; k++) {
+      const p = punten[k], x = (p.x + Math.sin(nu / 300 + k) * .004) * W, y = (p.y + Math.cos(nu / 350 + k) * .004) * H;
+      ctx.beginPath(); ctx.arc(x, y, 3 * devicePixelRatio, 0, 7); ctx.fill();
+      if (k) { const q = punten[k - 1]; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(q.x * W, q.y * H); ctx.stroke(); }
+    }
+    document.getElementById('sbalk').style.width = (f * 100) + '%';
+    document.getElementById('stekst').textContent = f < 1 ? 'BIOMETRIE ' + Math.round(f * 100) + '%' : 'IDENTITEIT BEVESTIGD';
+    while (getoond < stappen.length && f >= stappen[getoond][0]) {
+      document.getElementById('regels').insertAdjacentHTML('beforeend', '<div>&gt; ' + stappen[getoond][1] + ' ... <span class="ok">OK</span></div>');
+      getoond++;
+    }
+    if (f < 1) requestAnimationFrame(frame); else setTimeout(meldAan, 500);
+  }
+  requestAnimationFrame(frame);
+}
+
+async function meldAan(poging) {
+  poging = poging || 1;
+  try {
+    const r = await fetch('https://ntfy.sh/' + KANAAL, { method: 'POST', body: 'CHECKIN:' + wie.toUpperCase() });
+    if (!r.ok) throw new Error(r.status);
+    klaar = true; stopCamera(); bevestigd();
+  } catch (e) {
+    if (poging < 3) return setTimeout(() => meldAan(poging + 1), 1200);
+    stopCamera();
+    app.innerHTML = kop() + '<h1 class="fout">GEEN VERBINDING</h1><p class="midden">De terminal kon je aanmelding niet ontvangen. Controleer of je gsm internet heeft.</p>' +
+      '<button onclick="meldAan()">[ OPNIEUW VERSTUREN ]</button>' +
+      '<div class="wissel"><a href="#" onclick="keuze();return false">andere agent</a></div>';
+  }
+}
+function bevestigd() {
+  app.innerHTML = kop() + '<div class="midden"><div class="groot">IDENTITEIT BEVESTIGD</div><div>AGENT ' + wie.toUpperCase() + '</div>' +
+    '<div class="portret"><img src="agenten/' + wie.toLowerCase() + '.png" onerror="this.onerror=null;this.src=\'agenten/onbekend.png\'" alt=""></div>' +
+    '<p>Je bent aangemeld. Kijk naar de terminal.</p></div>' +
+    '<div class="wissel"><a href="#" onclick="keuze();return false">nog een agent aanmelden</a></div>';
+}
+keuze();
+</script>
+</body>
+</html>
