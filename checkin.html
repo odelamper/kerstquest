@@ -135,10 +135,12 @@ async function meldAan(poging) {
     stopCamera();
     app.innerHTML = kop() + '<h1 class="fout">GEEN VERBINDING</h1><p class="midden">De terminal kon je aanmelding niet ontvangen. Controleer of je gsm internet heeft.</p>' +
       '<button onclick="meldAan()">[ OPNIEUW VERSTUREN ]</button>' +
+      '<p class="midden" style="font-size:.8rem;opacity:.6">v3 · ' + (typeof mqtt === 'undefined' ? 'mqtt niet geladen' : (laatsteFout || 'geen antwoord binnen 10 s')) + '</p>' +
       '<div class="wissel"><a href="#" onclick="keuze();return false">andere agent</a></div>';
   }
 }
 /* stuurt de aanmelding naar beide servers; geslaagd zodra één ervan ze bevestigt */
+let laatsteFout = '';
 function publiceer(naam) {
   return new Promise((ok, fout) => {
     let gelukt = false, mislukt = 0;
@@ -151,7 +153,7 @@ function publiceer(naam) {
         if (!err && !gelukt) { gelukt = true; clearTimeout(stop); ok(); }
         setTimeout(() => c.end(true), 300);
       }));
-      c.on('error', () => { c.end(true); if (++mislukt === BROKERS.length && !gelukt) { clearTimeout(stop); fout(new Error('geen server')); } });
+      c.on('error', e => { laatsteFout = url.split('/')[2] + ': ' + (e && e.message || e); c.end(true); if (++mislukt === BROKERS.length && !gelukt) { clearTimeout(stop); fout(new Error('geen server')); } });
     });
   });
 }
