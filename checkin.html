@@ -21,6 +21,8 @@
   .scanner video,.scanner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .scanner video{transform:scaleX(-1);filter:grayscale(1) contrast(1.4) brightness(1.1) sepia(1) hue-rotate(65deg) saturate(3)}
   .scanner img{image-rendering:pixelated;object-fit:contain;opacity:.9}
+  .scanner video.achter{transform:none}
+  .scanner img.foto{object-fit:cover;image-rendering:auto;opacity:1;filter:grayscale(1) contrast(1.3) brightness(1.1) sepia(1) hue-rotate(65deg) saturate(3)}
   .scanner canvas{position:absolute;inset:0;width:100%;height:100%}
   .ovaal{position:absolute;left:14%;right:14%;top:10%;bottom:16%;border:3px dashed var(--geel);border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.45)}
   .scanner .tekst{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:1.05rem;color:var(--geel);text-shadow:0 0 6px #000}
@@ -56,12 +58,13 @@ const AGENTEN = ['Elias', 'Camie', 'Mathis', 'Loic'];
 const SCANDUUR = 6500;
 
 const app = document.getElementById('app');
-let wie = null, stroom = null, klaar = false;
+let wie = null, stroom = null, klaar = false, scherm = "";
 
 function kop() { return '<div class="kop"><span>OPERATIE KERSTSTER</span><span>AANMELDEN</span></div>'; }
 function keuze() {
+  scherm = 'keuze';
   stopCamera();
-  app.innerHTML = kop() + '<h1>IDENTIFICEER JEZELF</h1><p class="midden">De terminal is vergrendeld. Alleen echte agenten krijgen toegang.</p><p class="midden" style="font-size:.75rem;opacity:.4">v3</p>' +
+  app.innerHTML = kop() + '<h1>IDENTIFICEER JEZELF</h1><p class="midden">De terminal is vergrendeld. Alleen echte agenten krijgen toegang.</p><p class="midden" style="font-size:.75rem;opacity:.4">v4</p>' +
     AGENTEN.map(n => '<button onclick="kies(\'' + n + '\')">[ AGENT ' + n.toUpperCase() + ' ]</button>').join('');
 }
 function kies(n) {
@@ -85,19 +88,24 @@ async function startScan() {
     /* geen camera of geen toestemming: dan scannen we het silhouet uit het dossier */
     const img = document.createElement('img'); img.src = 'agenten/onbekend.png'; sc.prepend(img);
   }
-  scan();
+  doel = wie.toUpperCase(); scan(STAPPEN_MENS, 'BIOMETRIE', 'IDENTITEIT BEVESTIGD');
 }
 function stopCamera() { if (stroom) { stroom.getTracks().forEach(t => t.stop()); stroom = null; } }
 
-function scan() {
+let doel = '';   /* wie er aangemeld wordt: een agent of NARA */
+const STAPPEN_MENS = [
+  [.05, 'Gezicht gedetecteerd'], [.25, 'Ogen, neus en mond gemeten'], [.45, 'Kerstmuts-filter uitgeschakeld'],
+  [.65, 'Vergelijken met het geheime dossier'], [.85, 'Vingerafdruk van de chocolade gecontroleerd']
+];
+const STAPPEN_HOND = [
+  [.05, 'Vier poten geteld'], [.25, 'Natte neus gemeten'], [.45, 'Kwispelsnelheid: maximaal'],
+  [.65, 'Controle: is dit niet stiekem Plume?'], [.85, 'Koekjeskruimels veiliggesteld']
+];
+function scan(stappen, bezig, gereed) {
   const cv = document.getElementById('laag'), ctx = cv.getContext('2d');
   const r = cv.getBoundingClientRect(); cv.width = r.width * devicePixelRatio; cv.height = r.height * devicePixelRatio;
   const W = cv.width, H = cv.height, start = performance.now();
   const punten = Array.from({ length: 26 }, () => ({ x: .3 + Math.random() * .4, y: .2 + Math.random() * .55 }));
-  const stappen = [
-    [.05, 'Gezicht gedetecteerd'], [.25, 'Ogen, neus en mond gemeten'], [.45, 'Kerstmuts-filter uitgeschakeld'],
-    [.65, 'Vergelijken met het geheime dossier'], [.85, 'Vingerafdruk van de chocolade gecontroleerd']
-  ];
   let getoond = 0;
   function frame(nu) {
     const f = Math.min(1, (nu - start) / SCANDUUR);
@@ -118,7 +126,7 @@ function scan() {
       if (k) { const q = punten[k - 1]; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(q.x * W, q.y * H); ctx.stroke(); }
     }
     document.getElementById('sbalk').style.width = (f * 100) + '%';
-    document.getElementById('stekst').textContent = f < 1 ? 'BIOMETRIE ' + Math.round(f * 100) + '%' : 'IDENTITEIT BEVESTIGD';
+    document.getElementById('stekst').textContent = f < 1 ? bezig + ' ' + Math.round(f * 100) + '%' : gereed;
     while (getoond < stappen.length && f >= stappen[getoond][0]) {
       document.getElementById('regels').insertAdjacentHTML('beforeend', '<div>&gt; ' + stappen[getoond][1] + ' ... <span class="ok">OK</span></div>');
       const rg = document.getElementById('regels'); while (rg.children.length > 3) rg.removeChild(rg.firstChild);   /* alleen de laatste drie */
@@ -132,14 +140,14 @@ function scan() {
 async function meldAan(poging) {
   poging = poging || 1;
   try {
-    await publiceer(wie.toUpperCase());
-    klaar = true; stopCamera(); bevestigd();
+    await publiceer(doel);
+    klaar = true; stopCamera(); if (doel === 'NARA') naraBevestigd(); else bevestigd();
   } catch (e) {
     if (poging < 3) return setTimeout(() => meldAan(poging + 1), 1200);
     stopCamera();
     app.innerHTML = kop() + '<h1 class="fout">GEEN VERBINDING</h1><p class="midden">De terminal kon je aanmelding niet ontvangen. Controleer of je gsm internet heeft.</p>' +
       '<button onclick="meldAan()">[ OPNIEUW VERSTUREN ]</button>' +
-      '<p class="midden" style="font-size:.8rem;opacity:.6">v3 · ' + (typeof mqtt === 'undefined' ? 'mqtt niet geladen' : (laatsteFout || 'geen antwoord binnen 10 s')) + '</p>' +
+      '<p class="midden" style="font-size:.8rem;opacity:.6">v4 · ' + (typeof mqtt === 'undefined' ? 'mqtt niet geladen' : (laatsteFout || 'geen antwoord binnen 10 s')) + '</p>' +
       '<div class="wissel"><a href="#" onclick="keuze();return false">andere agent</a></div>';
   }
 }
@@ -164,10 +172,81 @@ function publiceer(naam) {
 function bevestigd() {
   app.innerHTML = kop() + '<div class="midden"><div class="groot">IDENTITEIT BEVESTIGD</div><div>AGENT ' + wie.toUpperCase() + '</div>' +
     '<div class="portret"><img src="agenten/' + wie.toLowerCase() + '.png" onerror="this.onerror=null;this.src=\'agenten/onbekend.png\'" alt=""></div>' +
-    '<p>Je bent aangemeld. Kijk naar de terminal.</p></div>' +
+    '<p>Je bent aangemeld. Kijk naar de terminal en houd deze pagina open.</p></div>' +
     '<div class="wissel"><a href="#" onclick="keuze();return false">nog een agent aanmelden</a></div>';
+  luister();
 }
-keuze();
+
+/* ---------- speurhond Nara ---------- */
+/* na het aanmelden blijft de gsm luisteren: de terminal meldt als Nara ontbreekt, en als ze gevonden is */
+let luistert = false, sinds = 0;
+function luister() {
+  scherm = 'wacht'; sinds = Math.floor(Date.now() / 1000);
+  if (luistert || typeof mqtt === 'undefined') return; luistert = true;
+  BROKERS.forEach(url => {
+    try {
+      const c = mqtt.connect(url, { connectTimeout: 8000, reconnectPeriod: 3000, clientId: 'kq-oor-' + Math.random().toString(16).slice(2, 8) });
+      c.on('connect', () => c.subscribe(KANAAL + 'FASE', { qos: 1 }));
+      c.on('error', () => {});
+      c.on('message', (top, data) => {
+        try {
+          if (!data.length) return; const d = JSON.parse(data.toString());
+          if (d.t < sinds - 60) return;
+          if (d.fase === 'nara' && scherm === 'wacht') naraAlarm();
+          if (d.fase === 'klaar' && ['wacht', 'alarm'].includes(scherm)) teamCompleet();
+        } catch (e) {}
+      });
+    } catch (e) {}
+  });
+}
+function naraAlarm() {
+  scherm = 'alarm'; stopCamera(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  app.innerHTML = kop() + '<h1 class="fout">!! NARA ONTBREEKT !!</h1>' +
+    '<p class="midden">Het team is niet compleet. Zoek speurhond Nara en neem een foto van haar als bewijs.</p>' +
+    '<p class="midden">Eén agent met een foto volstaat. De anderen zorgen dat ze blijft zitten.</p>' +
+    '<button onclick="startNara()">[ START SNUFFELSCANNER ]</button>';
+}
+async function startNara() {
+  scherm = 'scan'; stopCamera();
+  app.innerHTML = kop() + '<h1 style="margin:12px 0 0">SNUFFELSCANNER</h1>' +
+    '<div class="scanner" id="scanner"><div class="ovaal"></div><canvas id="laag"></canvas><div class="tekst" id="stekst">ZET NARA IN HET KADER</div></div>' +
+    '<div class="balk"><div id="sbalk"></div></div><div class="regels" id="regels"></div>';
+  const knop = document.createElement('button'); knop.id = 'klik'; knop.textContent = '[ NEEM FOTO ]';
+  try {
+    stroom = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    const v = document.createElement('video'); v.className = 'achter'; v.autoplay = true; v.muted = true; v.playsInline = true; v.srcObject = stroom;
+    document.getElementById('scanner').prepend(v);
+    knop.onclick = () => {
+      if (!v.videoWidth) return;
+      const cv = document.createElement('canvas'); cv.width = v.videoWidth; cv.height = v.videoHeight; cv.getContext('2d').drawImage(v, 0, 0);
+      v.remove(); stopCamera(); toonFoto(cv.toDataURL('image/jpeg', .8));
+    };
+  } catch (e) {
+    /* geen camera in de pagina: dan via de gewone camera-app van de gsm */
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
+    inp.onchange = () => { if (inp.files[0]) toonFoto(URL.createObjectURL(inp.files[0])); };
+    knop.onclick = () => inp.click();
+  }
+  document.getElementById('regels').appendChild(knop);
+}
+function toonFoto(src) {
+  const img = document.createElement('img'); img.className = 'foto'; img.src = src;
+  document.getElementById('scanner').prepend(img); document.getElementById('regels').innerHTML = '';
+  if (navigator.vibrate) navigator.vibrate(80);
+  doel = 'NARA'; scan(STAPPEN_HOND, 'SNUFFELANALYSE', 'HET IS NARA!');
+}
+function naraBevestigd() {
+  scherm = 'klaar';
+  app.innerHTML = kop() + '<div class="midden"><div class="groot">SPEURHOND BEVESTIGD</div><div>AGENT NARA</div>' +
+    '<div class="portret"><img src="agenten/nara.png" alt=""></div>' +
+    '<p>Geef haar een aai en een koekje. Kijk daarna naar de terminal.</p></div>';
+}
+function teamCompleet() {
+  scherm = 'klaar';
+  app.innerHTML = kop() + '<div class="midden"><div class="groot">TEAM COMPLEET</div>' +
+    '<div class="portret"><img src="agenten/nara.png" alt=""></div><p>Nara is gevonden. Kijk naar de terminal.</p></div>';
+}
+if (new URLSearchParams(location.search).has('nara')) naraAlarm(); else keuze();
 </script>
 </body>
 </html>
