@@ -615,7 +615,8 @@ function allesBekend() { return ontmaskerd || aantalKoppel() === 5; }
 function afleiden() {
   /* vijf koppelingen bekend: de rest is vals. Vier valse en vier koppelingen: de laatste volgt vanzelf. */
   if (aantalKoppel() === 5) { eind.vals = VALSE.slice(); return; }
-  if (eind.vals.length === 4 && aantalKoppel() === 4) {
+  /* pas bij de laatste foto: anders is alles bekend na vier snelle antwoorden en verschijnt foto 5 nooit */
+  if (eind.ronde >= RONDES.length - 1 && eind.vals.length === 4 && aantalKoppel() === 4) {
     const n = ECHT.find(x => !eind.koppel[x]); eind.koppel[n] = ECHT.indexOf(n) + 1;
     eind.vals = VALSE.slice();
   }
