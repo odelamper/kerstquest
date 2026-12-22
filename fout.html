@@ -65,7 +65,7 @@ const SPEURDERS = {
       { tekst: 'De hoed van Elias heeft een andere kleur', juist: true }
     ],
     tips: [
-      'Laat de kijkers de kleren beschrijven, kleur per kleur, van hoofd tot voeten.',
+      'Luister goed naar de kleren: kleur per kleur, van hoofd tot voeten.',
       'Twee van jouw drie verschillen zitten bij Camie.'
     ]
   },
@@ -79,7 +79,7 @@ const SPEURDERS = {
       { tekst: 'Op één foto vliegt er een vliegtuig in de lucht', juist: true }
     ],
     tips: [
-      'Laat de kijkers ook de lucht beschrijven, stukje per stukje.',
+      'Luister ook goed naar wat er in de lucht te zien is.',
       'Twee van jouw drie verschillen zitten bij Mathis.'
     ]
   }
@@ -116,7 +116,7 @@ function kijker() {
   return '<div class="paneel"><div class="titel">JOUW ROL // KIJKER</div><div class="inhoud">' +
     '<div class="regel">Toon je scherm aan niemand, ook niet aan agent ' + k.ander + '.</div>' +
     '<div class="regel">Agent ' + k.ander + ' heeft bijna dezelfde foto. Er zijn <b>6 verschillen</b>. Welke foto de echte is, weet niemand.</div>' +
-    '<div class="regel">Beschrijf om beurten wat je ziet. De speurders stellen vragen.</div></div></div>' +
+    '<div class="regel">Beschrijf om beurten zo precies mogelijk wat je ziet. De speurders luisteren mee.</div></div></div>' +
     '<div class="paneel"><div class="titel">ONDERSCHEPTE FOTO</div><div class="inhoud">' +
     '<img class="foto" src="' + k.foto + '" alt="Strandfoto" onclick="toonGroot(\'' + k.foto + '\')">' +
     '<p class="klein">Tik op de foto voor volledig scherm. Draai je gsm en knijp om in te zoomen.</p></div></div>';
@@ -131,7 +131,8 @@ function speurder() {
       '<p class="klein">De andere speurder heeft de andere twee cijfers. Tik de volledige code in op de terminal bij dossier 05.</p></div></div>';
   }
   h += '<div class="regel">Jij ziet geen foto. Je hebt deze lijst.</div>' +
-    '<div class="regel">Precies <b>' + AANTAL + '</b> verschillen op jouw lijst kloppen. Vraag de kijkers wat ze zien en duid ze aan.</div>' +
+    '<div class="regel">Precies <b>' + AANTAL + '</b> verschillen op jouw lijst kloppen.</div>' +
+    '<div class="regel">Luister naar de beschrijving van de kijkers en duid aan welke verschillen je hoort.</div>' +
     '<div class="lijst">';
   s.lijst.forEach((v, i) => {
     const aan = gekozen.includes(i);
