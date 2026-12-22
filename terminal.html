@@ -164,7 +164,7 @@
   #eind .overzicht{flex:1;display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-content:center}
   #eind .overzicht.verborgen,#eind .fotokader.verborgen,#eind .estatus.verborgen{display:none}
   #eind .overzicht .hslot svg{width:138px}
-  #eind .leider{margin-top:18px;font-size:.9rem;opacity:.5}
+  #eind .leider{margin-top:auto;font-size:.9rem;opacity:.5}
   #eind .leider input{background:#000;border:1px solid var(--g2);color:var(--g);font:inherit;width:120px;letter-spacing:4px;text-align:center}
   .slotlijst{display:flex;gap:26px;justify-content:center;margin-top:20px;flex-wrap:wrap}
   /* hangsloten */
@@ -323,7 +323,6 @@
   <h2>DUBBELAGENT ONTMASKERD</h2>
   <p>Vier dossiers zijn vervalst. Deze vijf codes openen de sloten:</p>
   <div class="slotlijst" id="slotlijst"></div>
-  <div class="start" style="border-width:1px;font-size:1rem" onclick="document.getElementById('slotscherm').classList.add('verborgen')">[ TOON HET DOSSIER ]</div>
 </div>
 
 <script src="mqtt.min.js"></script>
@@ -795,9 +794,12 @@ function toonOverzicht() {
   tekenCodes();
   const alles = allesBekend();
   let h = '<div class="vraag">' + (alles ? 'DUBBELAGENT ONTMASKERD' : 'WAT JULLIE WETEN') + '</div>' +
-    '<div class="tekst">' + (alles ? 'Alle vijf sloten zijn gekend. Open de kluis!'
-      : aantalKoppel() + ' van de 5 sloten zijn gekend. Probeer de andere codes uit op de sloten die nog dicht zijn. De doorstreepte codes zijn vals.') + '</div>' +
-    '<button class="verder" onclick="sluitFinale()">[ TOON HET DOSSIER ]</button>' +
+    '<div class="tekst">' + (alles
+      ? '<p>Alle vijf codes zijn gekend.</p><p>De terminal kan niets meer voor jullie doen. Neem de codes, zoek op elk slot de juiste sticker en open de kluis!</p>'
+      : '<p>' + (n => n === 0 ? 'Van geen enkel slot is de code zeker.' : 'Van ' + n + ' van de 5 sloten kennen jullie de code.')(aantalKoppel()) +
+        (eind.vals.length ? ' De doorstreepte codes zijn vals.' : '') + '</p>' +
+        '<p>De groene codes bovenaan zijn nog niet toegewezen. Probeer ze uit op de sloten met ???.</p>' +
+        '<p>De terminal kan niets meer voor jullie doen. Aan de slag, agenten: open de kluis!</p>') + '</div>' +
     '<div class="leider">Spelleider: <input id="leidercode" maxlength="5" autocomplete="off" onkeydown="if(event.key===\'Enter\')leiderCode()"></div>';
   erechts().innerHTML = h;
 }
